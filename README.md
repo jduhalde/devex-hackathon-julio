@@ -4,6 +4,8 @@ Buyers of new tokens lose money when the team sells its whole allocation right a
 
 **MVP scope (works today):** one-shot launch (mint + team vesting + tagged fee) that is rejected while the protocol is paused; linear claims by the team; verification from the chain with the team share and schedule shown. **Not included:** any guarantee on the public allocation (it goes to the launcher), liquidity pools, token metadata standards, burning.
 
+**Demo video** (about 3 min, narrated in Spanish): https://youtu.be/Ojkfp2EScY8 — a live launch on preprod, the on-chain verification in the page, and the team's final claim.
+
 ## Team
 | Name | Role | Contact |
 |---|---|---|
