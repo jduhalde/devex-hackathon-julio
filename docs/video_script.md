@@ -1,15 +1,29 @@
-# Guion del video — Fair Launch (150 s)
+# Guion del video — Fair Launch (~2:45)
 
-Grabación de pantalla con voz (Xbox Game Bar: Win+Alt+R; micrófono activado en Win+G → Capturar). 1080p, zoom del navegador 110–125 %. **Nunca mostrar la clave de Blockfrost, la frase de recuperación de Lace ni `frontend/.env.local`.** La clave se pega antes de empezar a grabar. Las esperas se cortan, y el corte se dice en voz alta.
+Pantalla grabada **sin sonido** (Xbox Game Bar: Win+Alt+R graba la ventana activa) y **voz en off** agregada después en Clipchamp. Tres clips: Chrome (intro, README y la dApp), VS Code (tests) y Chrome (README, "Run it"). **Nunca mostrar la clave de Blockfrost, la frase de recuperación ni la contraseña de Lace, ni `frontend/.env.local`.** La clave se carga y Lace se desbloquea antes de grabar. Las esperas se cortan.
 
-| Tiempo | Pantalla | Narración |
-|---|---|---|
-| 0–20 s | README en GitHub (título y pitch) | "Cuando se lanza un token nuevo, los compradores tienen que confiar en que el equipo no va a vender su parte apenas empieza. Fair Launch convierte esa promesa en reglas del ledger: una sola transacción acuña un suministro fijo y bloquea la porción del equipo en un vesting lineal que empieza después del lanzamiento." |
-| 20–40 s | README, tabla de arquitectura (o `spec/launch.md` §4) | "Son dos validadores en Aiken: una política de acuñación de un solo uso y un validador de vesting que compone `vesting/linear` de contracts-library. El protocolo se puede pausar con el Settings de contracts-library y cobra una comisión por lanzamiento, exigida on-chain." |
-| 40–70 s | La página en preprod: "Protocolo oficial"; **Lanzar** `VIDEO` (1.000.000 / 200.000 / 20 min); Lace muestra +800.000 VIDEO; firmar | "Esta es la dApp en preprod, con mi propia clave de Blockfrost. Lanzo un token: con una sola firma se acuña todo el suministro, 200.000 van al contrato de vesting y se paga la comisión del protocolo." |
-| 70–90 s | (corte: "se confirmó en unos 20 segundos") "Vestings": **✔ Verificado on-chain (protocolo oficial)** de VIDEO y de DEMO (14 días) | "La página lo verifica solo con la cadena: recalcula la política desde la transacción de acuñación, comprueba que el calendario sea el que se fijó al lanzar y muestra qué porcentaje es del equipo. DEMO es un lanzamiento de 14 días que dejamos corriendo para la revisión." |
-| 90–110 s | README, tabla del ciclo completo; abrir en el explorador uno de los cobros | "Corrimos el ciclo completo en preprod: cobros parciales que coinciden con la fórmula token por token, un lanzamiento rechazado mientras el protocolo estaba en pausa y un cobro que funcionó igual durante la pausa." |
-| 110–130 s | (segundo clip) VS Code: final de `just test` ("All tests passed") y salida de `tools/eval_compiled.py` con `ok_` / `ko_` | "Cada regla tiene un test de rechazo que cambia una sola variable respecto de un control aceptado, y evaluamos los scripts compilados con los parámetros reales. Dos auditores de IA externos revisaron cuatro puntos de control; sus hallazgos se convirtieron en tests o en arreglos." |
-| 130–150 s | README, "Run it" | "Los límites: la porción pública no está protegida, y 'verificado' certifica el mecanismo, no la economía del token. Todo corre con `just build`, `just test` y `just frontend`. Gracias." |
+Grabado el 10/12/2026: el token `TOKEN_LANZAMIENTO` se lanzó en vivo a las 15:52 (tx `fb9c6970…`, fila 10 de la tabla del ciclo en el README).
 
-Antes de grabar: página cargada con la clave y Lace conectado; en VS Code, el final de un `just test` en verde; el README abierto en GitHub; una pestaña del explorador con un cobro.
+## Clip 1 — Chrome
+
+| # | Pantalla | Tiempo | Voz en off |
+|---|---|---|---|
+| 1 | La dApp arriba: encabezado "Fair Launch" (intro) | 30 s | "Cuando alguien crea una criptomoneda nueva, el equipo que la creó suele guardarse una parte grande, por ejemplo el 20 %. Los compradores tienen que confiar en que el equipo no va a vender todo apenas empieza, porque si lo hace, el precio se desploma y los compradores pierden su plata. Hoy esa promesa depende de la palabra del equipo. Fair Launch la reemplaza por una regla que nadie puede romper: la parte del equipo queda bloqueada en la propia blockchain y se libera de a poco. Y cualquiera puede comprobarlo sin confiar en nadie." |
+| 2 | GitHub: nombre del repositorio y título del README | 10 s | "Este es el repositorio del proyecto." |
+| 3 | README: Architecture | 15 s | "Son dos validadores en Aiken: una política de acuñación de un solo uso y un validador de vesting que compone vesting linear de contracts-library. El protocolo se puede pausar con el Settings de contracts-library y cobra una comisión por lanzamiento, exigida on-chain." |
+| 4 | dApp: pasos 1 y 2 | 10 s | "Esta es la dApp, en preprod. Cada usuario usa su propia clave de Blockfrost, que queda solo en el navegador, y su billetera Lace; la página comprueba que la billetera esté en la misma red." |
+| 5 | dApp: paso 3 | 15 s | "El protocolo oficial de este repositorio: está activo, cobra 5 tADA por lanzamiento y exige un vesting mínimo de 20 minutos. Si el administrador lo pausa, no se aceptan lanzamientos nuevos." |
+| 6 | dApp: paso 4, "Lanzar", firma en Lace | — | "Lanzo un token: nombre, suministro, porción del equipo y duración. Con una sola firma se acuña todo el suministro, 200.000 van al contrato de vesting y se paga la comisión." |
+| 7 | (espera cortada) | — | — |
+| 8 | dApp: paso 5, TOKEN_LANZAMIENTO y DEMO verificados | 20 s | "Se confirmó. La página lo verifica solo con la cadena: recalcula la política desde la transacción de acuñación, comprueba el calendario y muestra el porcentaje del equipo. El vesting empieza diez minutos después del lanzamiento, así que todavía no hay nada para cobrar. DEMO es un lanzamiento de 14 días que dejamos corriendo para la revisión." |
+| 9 | README: tabla del ciclo completo → explorador | 20 s | "Corrimos el ciclo completo en preprod: cobros parciales que coinciden con la fórmula token por token, un lanzamiento rechazado mientras el protocolo estaba en pausa y un cobro que funcionó igual durante la pausa." |
+
+## Clip 2 — VS Code (20 s)
+
+Terminal maximizada con el final de `just build && just test` (`All tests passed`).
+
+"Cada regla tiene un test de rechazo que cambia una sola variable respecto de un control aceptado. Esta es la batería completa, con la prueba de punta a punta en un devnet local: lanza, rechaza mientras está en pausa y libera en forma lineal. Dos auditores de IA externos revisaron cuatro puntos de control; sus hallazgos se convirtieron en tests o en arreglos."
+
+## Clip 3 — Chrome, README "Run it" (15 s)
+
+"Los límites: la porción pública no está protegida, y 'verificado' certifica el mecanismo, no la economía del token. Todo corre con just build, just test y just frontend. Gracias."

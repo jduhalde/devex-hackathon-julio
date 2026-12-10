@@ -27,6 +27,15 @@
       "hash": "8442a8e8d6c540b903add34ea1717b50f1e3dfa4e7ede18f9d6a9213",
       "parameters": "same protocol constants; seed = the input of the mint tx; token DEMO, supply 1,000,000, team 200,000",
       "tx": "e9021379d96354a1451e88e4dbd608da5cf41ef0f4fc84da3632892ec67faf42"
+    },
+    {
+      "label": "Launch policy \u2014 token TOKEN_LANZAMIENTO (launched live in the demo video)",
+      "validator": "launch.launch",
+      "kind": "policy",
+      "value": "def27ae638cfb516d2a76a41f9f92a03acda96f9e86a63e546f5b0eb",
+      "hash": "def27ae638cfb516d2a76a41f9f92a03acda96f9e86a63e546f5b0eb",
+      "parameters": "same protocol constants; seed = the input of the mint tx; token TOKEN_LANZAMIENTO, supply 1,000,000, team 200,000",
+      "tx": "fb9c6970aff2a844baee0792321fc13d2d93d7fe8b4ec8fea6c3e820ab5a2313"
     }
   ]
 }
