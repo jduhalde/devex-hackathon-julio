@@ -1,0 +1,23 @@
+{
+  "network": "preprod",
+  "items": [
+    {
+      "label": "Vesting (team allocation)",
+      "validator": "launch.vesting",
+      "kind": "address",
+      "value": "addr_test1wqrvg0tq0re99rpn95ynfctt8pl964y455kalwe8ecm03fcefxcxt",
+      "hash": "06c43d6078f2528c332d0934e16b387e5d5495a52ddfbb27ce36f8a7",
+      "parameters": "ninguno",
+      "tx": "b2a7ce956e9a9cd89bed5769883d35af42ac4df767fbe420ce584e557064a300"
+    },
+    {
+      "label": "Launch policy — token FAIR",
+      "validator": "launch.launch",
+      "kind": "policy",
+      "value": "d678064e5a16ea4b595652c167827e543b8537b08f06ea44b75ebc0b",
+      "hash": "d678064e5a16ea4b595652c167827e543b8537b08f06ea44b75ebc0b",
+      "parameters": "protocol constants below; seed = the input of the mint tx; token FAIR, supply 1,000,000, team 200,000",
+      "tx": "b2a7ce956e9a9cd89bed5769883d35af42ac4df767fbe420ce584e557064a300"
+    }
+  ]
+}

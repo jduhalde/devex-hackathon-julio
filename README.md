@@ -19,11 +19,39 @@ Token launches on Cardano usually rely on a promise ("the team tokens are locked
 3. The transaction pays the protocol fee to the protocol's address, in an output tagged with the token's policy id (one fee cannot pay for two launches).
 4. The policy reads the protocol's contracts-library **Settings** instance: no launch while it is paused. Claims never depend on it.
 
-**Revenue model:** a fixed fee per launch (5 tADA in the preprod deployment), collected by the ledger rules, not by a server. Launch tooling is a service teams already pay for; the difference here is that the lock is verifiable by buyers, which is the reason to use it.
+**Revenue model:** a fixed fee per launch (5 tADA in the preprod deployment), collected by the ledger rules, not by a server. Details and assumptions: [`docs/PITCH.md`](docs/PITCH.md).
 
 ## Deployed on preprod
 <!-- Generated with: python3 -I tools/deployment_report.py blueprint/plutus.json deployments/preprod.json --verify -->
-_To be filled from `deployments/preprod.json` after the preprod demo._
+| Component | Validator | Kind | Address / policy ID (preprod) | Parameters | Tx |
+|---|---|---|---|---|---|
+| Vesting (team allocation) | `launch.vesting` | script (spend) | [`addr_test1wqrvg0tq0re99rpn95ynfctt8pl964y455kalwe8ecm03fcefxcxt`](https://preprod.cardanoscan.io/address/addr_test1wqrvg0tq0re99rpn95ynfctt8pl964y455kalwe8ecm03fcefxcxt) | none | [b2a7ce956e…](https://preprod.cardanoscan.io/transaction/b2a7ce956e9a9cd89bed5769883d35af42ac4df767fbe420ce584e557064a300) |
+| Launch policy — token FAIR | `launch.launch` | policy (mint) | [`d678064e5a16ea4b595652c167827e543b8537b08f06ea44b75ebc0b`](https://preprod.cardanoscan.io/tokenPolicy/d678064e5a16ea4b595652c167827e543b8537b08f06ea44b75ebc0b) | protocol constants below; seed = the input of the mint tx; token FAIR, supply 1,000,000, team 200,000 | [b2a7ce956e…](https://preprod.cardanoscan.io/transaction/b2a7ce956e9a9cd89bed5769883d35af42ac4df767fbe420ce584e557064a300) |
+
+Protocol instance on preprod (the `launch` policy is applied to these constants; anyone can import them in the page):
+
+| Item | Value |
+|---|---|
+| Settings NFT policy (contracts-library Settings, pause switch) | [`1994b9e17b15670bda69c1956b7957ad30d01374db0d87b2bd82cf02`](https://preprod.cardanoscan.io/tokenPolicy/1994b9e17b15670bda69c1956b7957ad30d01374db0d87b2bd82cf02) |
+| Settings address | `addr_test1wqvefw0p0v2kwz76d8qe26me27knp5qnwndsmpajhkpv7qsa6ym4j` |
+| Fee | 5 tADA to `addr_test1qzcset0yz2ye49vpjfgx2k5gqrtq27kw9lv2zzqflujqmhkl7ah8z9tfyecm2cv9ymq6s4pfa6glrxqar9k3pwjn4uxs2qzyua` |
+| Minimum vesting | 20 minutes (short for the demo; a real deployment would use months) |
+| Constants (JSON for "import") | `{"deployment":{"seedUtxo":{"txHash":"344557ae2d9e6a118c42c90624380dfe820d20812d4d998fdc2051c336a42925","outputIndex":1},"authKeyHash":"b10cade412899a95819250655a8800d6057ace2fd8a10809ff240dde","applyDelay":0},"feeAddress":"addr_test1qzcset0yz2ye49vpjfgx2k5gqrtq27kw9lv2zzqflujqmhkl7ah8z9tfyecm2cv9ymq6s4pfa6glrxqar9k3pwjn4uxs2qzyua","feeLovelace":"5000000","minVestingMs":1200000}` |
+
+The full cycle, signed with Lace from the page on 2026-12-10 (times UTC−3):
+
+| # | Action | Tx |
+|---|---|---|
+| 1 | Create the protocol's Settings | [`672c84db…`](https://preprod.cardanoscan.io/transaction/672c84db3760baa998e568f502f891da9f5fa6c94844976d397e99b027860a0c) (11:39) |
+| 2 | **Launch FAIR**: mint 1,000,000, 200,000 to vesting (30 min), 5 tADA fee | [`b2a7ce95…`](https://preprod.cardanoscan.io/transaction/b2a7ce956e9a9cd89bed5769883d35af42ac4df767fbe420ce584e557064a300) (12:20) |
+| 3 | Pause (apply) | [`a6e3e9af…`](https://preprod.cardanoscan.io/transaction/a6e3e9afc87dd1770a677e46e7af63a419a4699fa6162a07464911d0a0860e30) (12:34) |
+| 4 | **Launch of FAIR2 while paused: rejected** by the policy at evaluation (nothing to sign) | — (12:35) |
+| 5 | **Claim while paused**: 53,444 FAIR (pausing never blocks claims) | [`4d5f97c7…`](https://preprod.cardanoscan.io/transaction/4d5f97c7cc879ed358472e82566fc9280be2c4782076c4b75ca9c4775b374140) (12:38) |
+| 6 | Unpause (propose, apply) | [`be075004…`](https://preprod.cardanoscan.io/transaction/be0750041a6bdddc27bcf6ddfcce972117dd8b9cba8125a220c5ad1968cb83bb), [`e4e34fee…`](https://preprod.cardanoscan.io/transaction/e4e34feed473072428e035635718212bdae03e4c195c4c824d11c4a179c9e02f) (12:44, 12:51) |
+| 7 | Claim: 120,556 FAIR (= 174,000 vested − 53,444 already claimed) | [`7a0e000e…`](https://preprod.cardanoscan.io/transaction/7a0e000efa3e9b594e5a135b601edffcf1bdef07e332afc63c139c47d1aef10d) (12:56) |
+| 8 | **Final claim** after the end: 26,000 FAIR, no continuation | [`a78ac0b4…`](https://preprod.cardanoscan.io/transaction/a78ac0b40df939cc1709f92fbf89df314c326e08302d6c56fbd544b412db7fe9) (13:02) |
+
+The execution units on preprod match the offline evaluation of the compiled scripts (launch: 293.8K mem / 106.5M steps on-chain vs 293,814 / 106,040,299 offline).
 
 ## Run it
 Requirements: Node ≥ 22, [just](https://just.systems), Aiken v1.1.24, Java 21 + Yaci DevKit 0.12 (devnet tests).
@@ -75,6 +103,8 @@ Specification with invariants: [`spec/launch.md`](spec/launch.md). Every rejecti
 ## Pre-existing components (declared per the rules)
 Prepared before the hackathon and reused; only work done during the hackathon should be judged:
 - `frontend/` base (wallet connection, provider key handling, blueprint table, smoke transaction, error descriptions), `tools/` (deployment report, compiled-script evaluation), `docs/templates/`, ADR-004. Source: the author's preparation kit (second commit).
+- Open-source tools and libraries used as designated: cardano-init 0.6.0 (scaffold, first commit), contracts-library (`vesting/linear`, Settings), Aiken stdlib, MeshJS, Yaci DevKit.
+- `tools/audit/` and `on-chain/lib/audit/`: test suite written by an external auditor (Claude Fable) during the hackathon, added unchanged.
 - Everything else was built during the hackathon (see the commit history).
 
 ## Developer experience
