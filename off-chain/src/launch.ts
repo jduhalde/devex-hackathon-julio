@@ -28,7 +28,7 @@ import {
   findValidator,
   bundledBlueprint,
   type Blueprint,
-  type GiftCardProvider,
+  type ContractProvider,
   type SettingsRef,
 } from "./contract.js";
 import { chainTime } from "./settings.js";
@@ -149,7 +149,7 @@ export function parseVestingDatum(cbor: string): VestingDatum {
 }
 
 export type FairLaunchInput = {
-  provider: GiftCardProvider;
+  provider: ContractProvider;
   network: NetworkInput;
   /** A MeshWallet or a CIP-30 api: pays, gets the change, signs. */
   wallet: TxWallet;
@@ -157,7 +157,7 @@ export type FairLaunchInput = {
 };
 
 export class FairLaunch {
-  private readonly provider: GiftCardProvider;
+  private readonly provider: ContractProvider;
   private readonly wallet: TxWallet;
   private readonly constants: ProtocolConstants;
   private readonly builder: TxBuilder;
