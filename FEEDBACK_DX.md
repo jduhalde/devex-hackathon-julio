@@ -44,5 +44,12 @@ cardano-init 0.6.0 (`--contracts-library --devnet yaci`), contracts-library-aike
 - **When:** 10:11–10:17 · `contract.integration.test.ts` 373.9 s of a 375.5 s run.
 - **Impact:** a full `just test` costs ~7 min per run; we iterate with on-chain and offline tests and run the full suite at checkpoints.
 
+### DX-5: two devnet e2e files in parallel break the Yaci faucet
+- **When:** 10:47–10:53 · **Tool:** Yaci DevKit 0.12 faucet + vitest 2 (parallel files by default)
+- **Symptom:** `Unknown Error: {"data":{...,"status":false,"message":"Topup failed"},"status":500}` in our e2e while the template's e2e was topping up at the same time; the devnet log shows `All inputs are spent` from the faucet.
+- **Cause:** (hypothesis, consistent with the log) the faucet spends one UTxO per top-up; concurrent top-ups collide.
+- **Workaround:** `fileParallelism: false` in `off-chain/vitest.config.ts` + retry top-ups. **Time lost:** ~8 min.
+- **Suggestion:** the generated e2e could note it; the faucet could queue requests or return a retryable error.
+
 ## What worked well
 - `cardano-init@0.6.0 --contracts-library --devnet yaci`: DEPS OK and a green `just build && just test` on the first try.

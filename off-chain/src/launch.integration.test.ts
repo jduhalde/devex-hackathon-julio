@@ -61,9 +61,21 @@ async function freshWallet(provider: YaciProvider) {
     const team = await freshWallet(provider); // beneficiary
     const treasury = await freshWallet(provider); // fee receiver (never signs)
 
+    // The faucet can fail transiently (busy UTxO): retry a few times.
+    const topup = async (address: string, ada: string) => {
+      for (let i = 1; ; i++) {
+        try {
+          await provider.addressTopup(address, ada);
+          return;
+        } catch (e) {
+          if (i >= 5) throw e;
+          await wait(3000 * i);
+        }
+      }
+    };
     for (const w of [admin, team]) {
-      await provider.addressTopup(w.address, "10");
-      await provider.addressTopup(w.address, "10000");
+      await topup(w.address, "10");
+      await topup(w.address, "10000");
     }
     await poll(() => provider.fetchAddressUTxOs(admin.address), (u) => u.length >= 2);
     await poll(() => provider.fetchAddressUTxOs(team.address), (u) => u.length >= 2);
