@@ -68,6 +68,7 @@ export function LaunchPanel(props: {
   const [txHash, setTxHash] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
   const [now, setNow] = useState(Date.now());
+  const [readAt, setReadAt] = useState("");
 
   // Launch form
   const [name, setName] = useState("FAIR");
@@ -120,7 +121,8 @@ export function LaunchPanel(props: {
       setTimeout(() => void refresh(), 20_000);
       setTimeout(() => void refresh(), 45_000);
     } catch (e) {
-      setStatus(`${label}: ${describeError(e)}`);
+      // The tx CBOR inside Mesh's error details says nothing to the user (12:37).
+      setStatus(`${label}: ${describeError(e).replace(/"tx":"([0-9a-f]{12})[0-9a-f]+"/g, '"tx":"$1…"')}`);
     }
   };
 
@@ -147,13 +149,17 @@ export function LaunchPanel(props: {
   const setPause = async (value: boolean) => {
     if (!protocol || !provider) return;
     let applyAfter = 0;
-    await run(value ? "Pausar (propuesta)" : "Reanudar (propuesta)", async (api) => {
-      const s = new ProtocolSettings({ provider, network, wallet: api, deployment: protocol.deployment });
-      const r = await s.proposePaused(value);
-      applyAfter = r.applyAfter;
-      return r.built;
-    });
-    if (applyAfter > 0) setPendingAt(applyAfter);
+    await run(
+      value ? "Pausar (propuesta)" : "Reanudar (propuesta)",
+      async (api) => {
+        const s = new ProtocolSettings({ provider, network, wallet: api, deployment: protocol.deployment });
+        const r = await s.proposePaused(value);
+        applyAfter = r.applyAfter;
+        return r.built;
+      },
+      // Only once the ledger accepted it (12:40: a rejected propose left the page "pending").
+      () => setPendingAt(applyAfter),
+    );
   };
   const applyPending = () =>
     run("Aplicar el cambio", async (api) => {
@@ -189,6 +195,7 @@ export function LaunchPanel(props: {
       const st = await s.read();
       setPaused(st.paused ? "PAUSADO" : "activo");
       setPendingAt(st.pending ? st.pending.applyAfter : null);
+      setReadAt(new Date().toLocaleTimeString());
     } catch (e) {
       setPaused(`no se pudo leer (${describeError(e)})`);
     }
@@ -260,7 +267,8 @@ export function LaunchPanel(props: {
               Aplicar cambio pendiente {now < pendingAt + 20_000 ? `(desde las ${new Date(pendingAt + 20_000).toLocaleTimeString()})` : ""}
             </button>
           )}{" "}
-          <button onClick={refresh} disabled={!provider}>Actualizar</button>
+          <button onClick={() => { setReadAt("leyendo…"); void refresh(); }} disabled={!provider}>Actualizar</button>{" "}
+          <small>{readAt && (readAt.endsWith("…") ? readAt : `leído de la cadena a las ${readAt}`)}</small>
         </div>
       )}
 
@@ -314,7 +322,7 @@ export function LaunchPanel(props: {
         </>
       )}
 
-      {status && <p style={{ whiteSpace: "pre-wrap" }}>{status}</p>}
+      {status && <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{status}</p>}
       {txHash && (
         <p>
           Tx: <a href={explorerTx(network, txHash)} target="_blank" rel="noreferrer" style={mono}>{txHash}</a>
