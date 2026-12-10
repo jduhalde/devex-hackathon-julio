@@ -23,3 +23,8 @@ off-chain/.env
 # OS
 .DS_Store
 Thumbs.db
+
+# Devnet artifacts (DX #41: the log contains the private keys of the test accounts)
+devnet/.yaci-devnet.log
+devnet/logs/
+devnet/yaci-cli.history

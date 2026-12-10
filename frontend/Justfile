@@ -1,0 +1,19 @@
+# frontend — dApp component (React + Vite + MeshJS 2, CIP-30 wallet).
+# Standalone: build / test / clean succeed on their own (golden rule 4).
+# `dev` serves the app against the network in .env.local (preprod by default).
+
+_install:
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
+
+build: _install
+    @npm run --silent build
+
+test: _install
+    @npm run --silent test
+
+dev: _install
+    @if [ ! -f .env.local ]; then echo "No frontend/.env.local: the page will ask for the provider key (see .env.example)."; fi
+    npm run dev
+
+clean:
+    @rm -rf node_modules dist

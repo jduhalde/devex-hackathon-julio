@@ -1,0 +1,23 @@
+{
+  "network": "preprod",
+  "items": [
+    {
+      "label": "<Component> (spend)",
+      "validator": "<module>.<validator>",
+      "kind": "address",
+      "value": "addr_test1w…",
+      "hash": "<56 hex: script hash>",
+      "parameters": "ninguno",
+      "tx": "<64 hex: a transaction that used it on preprod>"
+    },
+    {
+      "label": "<Token> (mint)",
+      "validator": "<module>.<validator>",
+      "kind": "policy",
+      "value": "<56 hex: policy id>",
+      "hash": "<56 hex: same policy id>",
+      "parameters": "<applied parameters, e.g. seed <txhash>#0>",
+      "tx": "<64 hex>"
+    }
+  ]
+}
