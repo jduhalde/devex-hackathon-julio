@@ -132,7 +132,9 @@ def main() -> int:
         # A rejection is only an evaluation failure of the script; anything else
         # (bad CBOR, wrong arguments, missing binary) is INFRA and never counts as
         # an expected "ko" (PC2 GPT, 10/12).
-        script_failure = any(m in out for m in ("the validator crashed", "exited prematurely", "failed to deserialise", "evaluation failure"))
+        # The UPLC machine ran and failed (it reports its costs), or a builtin failed
+        # while deserialising data: that is the script rejecting.
+        script_failure = "Costs" in out or "failed to deserialise" in out
         infra = not accepted and not script_failure
         verdict = "ACEPTA " if accepted else "INFRA  " if infra else "RECHAZA"
         expected = "ok" if label.startswith("ok_") else "ko" if label.startswith("ko_") else "info"
