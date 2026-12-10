@@ -18,6 +18,14 @@ Grabado el 10/12/2026: el token `TOKEN_LANZAMIENTO` se lanzó en vivo a las 15:5
 | 8 | dApp: paso 5, TOKEN_LANZAMIENTO y DEMO verificados | 20 s | "Se confirmó. La página lo verifica solo con la cadena: recalcula la política desde la transacción de acuñación, comprueba el calendario y muestra el porcentaje del equipo. El vesting empieza diez minutos después del lanzamiento, así que todavía no hay nada para cobrar. DEMO es un lanzamiento de 14 días que dejamos corriendo para la revisión." |
 | 9 | README: tabla del ciclo completo → explorador | 20 s | "Corrimos el ciclo completo en preprod: cobros parciales que coinciden con la fórmula token por token, un lanzamiento rechazado mientras el protocolo estaba en pausa y un cobro que funcionó igual durante la pausa." |
 
+## Clip 4 — Chrome, cobro final (va después de la fila 8 del clip 1; ~25 s)
+
+Paso 5: "Cobrar lo liberado" de TOKEN_LANZAMIENTO (vesting terminado, 100 % liberado) → firma en Lace → (espera cortada) → el lanzamiento desaparece de la lista → explorador con la tx `fd911817…` (200.000 del contrato a la billetera del equipo, 1 entrada → 1 salida). DEMO no se toca.
+
+"Cuando termina el vesting, el equipo cobra lo liberado. Como se liberó todo, el contrato se vacía y el lanzamiento queda cerrado: en el explorador se ven los 200.000 tokens saliendo del contrato hacia el equipo."
+
+Con el clip 4, la fila 9 del clip 1 se acorta a 10 s (solo la tabla del ciclo, sin el explorador).
+
 ## Clip 2 — VS Code (20 s)
 
 Terminal maximizada con el final de `just build && just test` (`All tests passed`).

@@ -54,6 +54,7 @@ The full cycle, signed with Lace from the page on 2026-12-10 (times UTC−3):
 | 8 | **Final claim** after the end: 26,000 FAIR, no continuation | [`a78ac0b4…`](https://preprod.cardanoscan.io/transaction/a78ac0b40df939cc1709f92fbf89df314c326e08302d6c56fbd544b412db7fe9) (13:02) |
 | 9 | **Launch DEMO** with a 14-day vesting (2026-12-10 13:42 → 12-24 13:42), left running so it can be seen live: the page shows it as "✔ Verified on-chain (official protocol)" | [`e9021379…`](https://preprod.cardanoscan.io/transaction/e9021379d96354a1451e88e4dbd608da5cf41ef0f4fc84da3632892ec67faf42) (13:32) |
 | 10 | **Launch TOKEN_LANZAMIENTO** live in the demo video: 20-minute vesting starting 10 minutes after the launch (15:52 → vesting 16:02–16:22), verified by the page as "official protocol" | [`fb9c6970…`](https://preprod.cardanoscan.io/transaction/fb9c6970aff2a844baee0792321fc13d2d93d7fe8b4ec8fea6c3e820ab5a2313) (15:52) |
+| 11 | **Final claim of TOKEN_LANZAMIENTO** after its schedule ended: 200,000 to the team, 1 input → 1 output (the lock is closed, no continuation); 106.8K mem / 37.4M steps | [`fd911817…`](https://preprod.cardanoscan.io/transaction/fd911817413a77a7d6462d065639fa16c3b75c6061d0af7f7b90d8036a0b946e) (17:14) |
 
 `tools/deployment_report.py --verify` checked against preprod (all four items, 2026-12-10) that the listed transactions exist in a block, that the mint tx has an output at the vesting address, and that the policy has minted assets; the rest of the cycle is evidenced by the transaction links above.
 
