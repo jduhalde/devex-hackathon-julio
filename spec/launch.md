@@ -1,6 +1,6 @@
 # Fair-launch protocol (spec v1, PC1)
 
-> Status: draft for checkpoint PC1 (10/12/2026). If the code and this spec
+> Status: v1.1 after PC1 (GPT: G-PC1-A-01..04) (10/12/2026). If the code and this spec
 > disagree, one of them is wrong.
 
 ## 1. Overview
@@ -109,9 +109,12 @@ Rules (all must hold):
     - `d.start_time > upper` where `upper` is the **finite upper bound** of the
       tx validity range (the vesting starts after the launch tx; an infinite
       upper bound fails);
+    - `d.end_time > d.start_time` (holds even with a non-positive
+      `min_vesting_ms`; otherwise the allocation could be locked forever);
     - `d.end_time - d.start_time >= min_vesting_ms`;
     - `d.recovery_time > d.end_time`;
   - holds exactly `team_amount` of `(own_policy, token_name)`;
+  - holds only ada and that token (clean, like the library's continuations);
   - no reference script.
 - L6 **Fee output** (`outputs[fee_ix]`): address == `fee_address`, lovelace
   `>= fee_lovelace`, and `InlineDatum(own_policy)` (tag: one fee output cannot
@@ -133,9 +136,11 @@ Rules (all must hold):
   `total_supply` of `token_name` once, and nothing else, ever.
 - I2 Team lock: at launch, exactly `team_amount` tokens sit at the vesting
   address with a datum naming this token and `team_amount`.
-- I3 No early unlock: the team can hold at most
-  `vested_quantity(team_amount, start, end, now)` of the allocation at any time
-  `now` (library invariant), and `start` is after the launch tx.
+- I3 No early unlock: at any time `now` before `end`, at least
+  `team_amount - vested_quantity(team_amount, start, end, now)` tokens stay
+  locked at the vesting address (library invariant), and `start` is after the
+  launch tx. This bounds the **locked allocation**, not every token the team
+  may hold (see §7).
 - I4 Minimum duration: `end - start >= min_vesting_ms`.
 - I5 Fee: every launch pays `>= fee_lovelace` to `fee_address` in an output
   tagged with its own policy id.
@@ -147,6 +152,10 @@ Rules (all must hold):
 
 - The public allocation (`total_supply - team_amount`) goes wherever the
   launcher sends it: the protocol guarantees nothing about it.
+- Canonical protocol constants (published in the README and the frontend):
+  `min_vesting_ms > 0`, `fee_lovelace > 0`, the `vesting_hash` of the wrapper
+  in the blueprint, and the Settings NFT minted once by the precompiled
+  Settings policy (one-shot on its own seed) and held at the Settings script.
 - "Verified launch" means: the policy id equals `launch` applied to the
   **canonical protocol constants** (§4.2 #1–#6). Anyone can apply the script
   with other constants (e.g. no fee); the frontend recomputes the policy id and

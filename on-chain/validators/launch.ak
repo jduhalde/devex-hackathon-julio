@@ -110,10 +110,23 @@ validator launch(
     // bound (the lower bound can be moved back by whoever builds the tx).
     expect Finite(upper) = validity_range.upper_bound.bound_type
     expect vd.start_time > upper
+    // start < end even if min_vesting_ms <= 0 (G-PC1-A: otherwise the library
+    // can neither Claim nor Cancel and the allocation is locked forever).
+    expect vd.end_time > vd.start_time
     expect vd.end_time - vd.start_time >= min_vesting_ms
     expect vd.recovery_time > vd.end_time
     expect
       assets.quantity_of(vesting_out.value, own_policy, token_name) == team_amount
+    // Clean lock (G-PC1-A-01): only ada and the vested token, as the library
+    // requires of every continuation.
+    expect
+      list.all(
+        assets.flatten(vesting_out.value),
+        fn(entry) {
+          let (p, n, _) = entry
+          p == assets.ada_policy_id || p == own_policy && n == token_name
+        },
+      )
 
     // L6 — protocol fee, tagged with this policy id.
     expect Some(fee_out) = list.at(outputs, r.fee_ix)
@@ -441,6 +454,55 @@ test launch_vesting_short_quantity_fails() fail {
   run_launch(
     t_launch_tx() |> with_outputs(t_vesting_out(t_datum(), t_team - 1), f),
     t_team,
+  )
+}
+
+test launch_vesting_extra_token_fails() fail {
+  let v =
+    Output {
+      ..t_vesting_out(t_datum(), t_team),
+      value: t_vesting_out(t_datum(), t_team).value
+        |> assets.add(t_other_pkh, "JUNK", 1),
+    }
+  run_launch(
+    t_launch_tx() |> with_outputs(v, t_fee_out(t_fee, t_policy_tag())),
+    t_team,
+  )
+}
+
+fn run_launch_min(tx: Transaction, min: Int) -> Bool {
+  launch.mint(
+    t_vesting_hash,
+    helpers.test_settings_policy,
+    helpers.test_settings_token_name,
+    t_fee_address(),
+    t_fee,
+    min,
+    helpers.mock_output_reference(0),
+    t_name,
+    t_total,
+    t_team,
+    LaunchRedeemer { vesting_ix: 0, fee_ix: 1 },
+    helpers.test_policy_id,
+    tx,
+  )
+}
+
+// Control for the min_vesting_ms = 0 case: a positive duration is accepted.
+test launch_min_zero_control() {
+  run_launch_min(t_launch_tx(), 0)
+}
+
+test launch_min_zero_empty_schedule_fails() fail {
+  run_launch_min(
+    with_datum(
+      VestingDatum {
+        ..t_datum(),
+        end_time: t_start,
+        recovery_time: t_start + 1,
+      },
+    ),
+    0,
   )
 }
 
