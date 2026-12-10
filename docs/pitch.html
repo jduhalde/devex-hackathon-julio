@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Fair Launch — presentación</title>
+<style>
+@page { size: 1280px 720px; margin: 0; }
+:root { --accent:#0033ad; --accent2:#1b56d6; --soft:#e8eeff; --text:#1a2233; --muted:#5d6779; --line:#e1e6ef; --ok:#0a7a3d; --oksoft:#e6f6ec; --warn:#b42318; --warnsoft:#fdecea; --amber:#8a5a00; --ambersoft:#fff4dc; }
+* { box-sizing:border-box; }
+html,body { margin:0; padding:0; }
+body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, "DejaVu Sans", sans-serif; color:var(--text); }
+.slide { width:1280px; height:720px; position:relative; overflow:hidden; page-break-after:always; break-after:page; background:#f7f9fc; padding:56px 72px 48px; }
+.slide:last-child { page-break-after:auto; break-after:auto; }
+.top { height:8px; position:absolute; left:0; right:0; top:0; background:linear-gradient(90deg,#0033ad,#3a7bfd); }
+.kicker { font-size:15px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent2); margin:0 0 10px; }
+h1 { font-size:44px; line-height:1.12; margin:0 0 22px; letter-spacing:-.01em; }
+h2 { font-size:22px; margin:0 0 10px; }
+p, li { font-size:21px; line-height:1.45; }
+ul { margin:0; padding-left:26px; }
+li { margin:6px 0; }
+.muted { color:var(--muted); }
+.foot { position:absolute; left:72px; right:72px; bottom:22px; display:flex; justify-content:space-between; font-size:13px; color:var(--muted); }
+.cols { display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+.cols3 { display:grid; grid-template-columns:repeat(3,1fr); gap:22px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:22px 24px; }
+.card p, .card li { font-size:19.5px; }
+.big { font-size:40px; font-weight:800; color:var(--accent); line-height:1.1; }
+.pill { display:inline-block; padding:3px 12px; border-radius:999px; font-size:14px; font-weight:700; }
+.pill.ok { background:var(--oksoft); color:var(--ok); }
+.pill.warn { background:var(--warnsoft); color:var(--warn); }
+.pill.info { background:var(--soft); color:var(--accent); }
+table { border-collapse:collapse; width:100%; font-size:18.5px; background:#fff; border-radius:12px; overflow:hidden; }
+th { text-align:left; background:#eef2fa; color:var(--muted); font-weight:700; padding:10px 14px; }
+td { padding:10px 14px; border-top:1px solid var(--line); vertical-align:top; }
+code, .mono { font-family: "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace; font-size:.88em; }
+.flow { display:flex; align-items:stretch; gap:16px; margin-top:8px; }
+.box { background:#fff; border:2px solid var(--line); border-radius:14px; padding:16px 18px; flex:1; }
+.box h2 { font-size:19px; }
+.box p { font-size:16px; margin:4px 0; }
+.box.acc { border-color:var(--accent); }
+.arrow { align-self:center; font-size:34px; color:var(--accent2); }
+/* cover */
+.cover { background:linear-gradient(135deg,#0033ad 0%,#1b56d6 60%,#3a7bfd 100%); color:#fff; padding:90px 90px; }
+.cover h1 { font-size:76px; margin:0 0 16px; color:#fff; }
+.cover .sub { font-size:30px; line-height:1.35; max-width:980px; opacity:.95; }
+.cover .meta { position:absolute; left:90px; bottom:70px; font-size:20px; line-height:1.6; opacity:.95; }
+.cover .tag { display:inline-block; border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.15); padding:5px 14px; border-radius:999px; font-size:16px; font-weight:700; margin-bottom:30px; }
+.quote { font-size:30px; line-height:1.35; font-weight:600; color:var(--accent); border-left:6px solid var(--accent2); padding-left:22px; margin:26px 0; }
+.bar { height:16px; border-radius:999px; background:#e7ebf3; overflow:hidden; display:flex; margin:10px 0 6px; }
+.bar span { display:block; height:100%; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide cover">
+  <div class="tag">Cardano DevEx Hackathon · 10/12/2026</div>
+  <h1>Fair Launch</h1>
+  <div class="sub">Lanzamientos de tokens donde la parte del equipo queda bloqueada en la blockchain y se libera de a poco. Cualquiera lo puede comprobar sin confiar en nadie.</div>
+  <div class="meta">
+    Julio Duhalde (GitHub <b>jduhalde</b>)<br>
+    github.com/jduhalde/devex-hackathon-julio<br>
+    Video de la demo: youtu.be/Ojkfp2EScY8
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide"><div class="top"></div>
+  <div class="kicker">El problema</div>
+  <h1>Comprar un token nuevo es confiar en una promesa</h1>
+  <div class="cols">
+    <div>
+      <ul>
+        <li>El equipo que crea un token suele guardarse una parte grande: 10, 20, 30 %.</li>
+        <li>Los compradores tienen que creer que no la va a vender apenas empieza, y que no va a acuñar más.</li>
+        <li>Hoy esa garantía es una frase en un sitio web, una planilla o un custodio.</li>
+        <li>Si la promesa se rompe, el precio se desploma y la pérdida la absorben los compradores.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Lo que falta</h2>
+      <p>Una garantía que <b>no dependa de la palabra del equipo</b> y que cualquier comprador pueda <b>verificar por su cuenta</b>, en segundos y sin pagar nada.</p>
+      <p class="muted">Fair Launch la convierte en reglas del ledger de Cardano.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Fair Launch</span><span>2</span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide"><div class="top"></div>
+  <div class="kicker">La solución</div>
+  <h1>Una sola transacción, tres garantías</h1>
+  <div class="cols3">
+    <div class="card"><div class="big">Suministro fijo</div><p>Una política de acuñación de un solo uso: acuña todo el suministro una vez y <b>nunca más</b> puede acuñar.</p></div>
+    <div class="card"><div class="big">Equipo bloqueado</div><p>La porción del equipo queda en un <b>vesting lineal</b> de contracts-library que empieza <b>después</b> del lanzamiento y dura al menos el mínimo del protocolo.</p></div>
+    <div class="card"><div class="big">Verificable</div><p>La página <b>recalcula la política</b> desde la transacción de acuñación y muestra el porcentaje del equipo y el calendario, solo con datos de la cadena.</p></div>
+  </div>
+  <p style="margin-top:28px">Y además: el protocolo <b>cobra una comisión por lanzamiento exigida on-chain</b>, y se puede <b>pausar</b> (no se aceptan lanzamientos nuevos) sin bloquear nunca los cobros del equipo.</p>
+  <div class="foot"><span>Fair Launch</span><span>3</span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide"><div class="top"></div>
+  <div class="kicker">Cómo funciona</div>
+  <h1>Del lanzamiento al cobro</h1>
+  <div class="flow">
+    <div class="box acc"><h2>1 · Lanzar</h2><p>Una firma en la billetera (Lace).</p><p>Acuña 1.000.000 · 200.000 al vesting · comisión al protocolo.</p><p class="muted">La política lee el Settings: si está en pausa, rechaza.</p></div>
+    <div class="arrow">→</div>
+    <div class="box"><h2>2 · Verificar</h2><p>La página lee la cadena: un solo mint, suministro, salida al vesting con el mismo datum, política recalculada.</p><p><span class="pill ok">✔ Verificado on-chain</span></p></div>
+    <div class="arrow">→</div>
+    <div class="box"><h2>3 · Liberar</h2><p>El vesting libera en forma lineal entre inicio y fin.</p>
+      <div class="bar"><span style="width:45%;background:#6b7a99"></span><span style="width:25%;background:#12a150"></span></div>
+      <p class="muted">cobrado · cobrable · bloqueado</p></div>
+    <div class="arrow">→</div>
+    <div class="box"><h2>4 · Cobrar</h2><p>El equipo cobra lo liberado, con su firma. Lo que falta sigue bloqueado.</p><p>Al final el contrato queda vacío.</p></div>
+  </div>
+  <p style="margin-top:26px"><b>On-chain:</b> dos validadores en Aiken, <code>launch</code> (política de un solo uso) y <code>vesting</code>, que compone <code>vesting/linear</code> de contracts-library. <b>Off-chain y dApp:</b> MeshJS 2, React y Vite, con la clave del proveedor de cada usuario.</p>
+  <div class="foot"><span>Fair Launch</span><span>4</span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide"><div class="top"></div>
+  <div class="kicker">Funciona hoy en preprod</div>
+  <h1>Ciclo completo, firmado desde la dApp el 10/12</h1>
+  <table>
+    <tr><th>Hora</th><th>Acción</th><th>Tx</th></tr>
+    <tr><td>11:39</td><td>Crear el Settings del protocolo (interruptor de pausa)</td><td class="mono">672c84db…</td></tr>
+    <tr><td>12:20</td><td><b>Lanzar FAIR</b>: 1.000.000 acuñados, 200.000 al vesting, 5 tADA de comisión</td><td class="mono">b2a7ce95…</td></tr>
+    <tr><td>12:34–12:35</td><td>Pausar → lanzamiento de FAIR2 <b>rechazado</b> por la política</td><td class="mono">a6e3e9af…</td></tr>
+    <tr><td>12:38</td><td><b>Cobro durante la pausa</b>: 53.444 FAIR (la pausa nunca bloquea los cobros)</td><td class="mono">4d5f97c7…</td></tr>
+    <tr><td>12:56–13:02</td><td>Cobros de 120.556 y 26.000 FAIR, exactos según la fórmula; el último cierra el contrato</td><td class="mono">7a0e000e… a78ac0b4…</td></tr>
+    <tr><td>13:32</td><td><b>DEMO</b>: vesting de 14 días que queda corriendo para la revisión</td><td class="mono">e9021379…</td></tr>
+    <tr><td>15:52 → 17:14</td><td><b>TOKEN_LANZAMIENTO</b> lanzado en vivo en el video y cobrado al terminar el calendario</td><td class="mono">fb9c6970… fd911817…</td></tr>
+  </table>
+  <p class="muted" style="font-size:17px;margin-top:14px">Hashes completos y enlaces al explorador en el README. Una herramienta del repo comprobó contra preprod que las transacciones y las políticas declaradas existen. Costo de un lanzamiento: ~1 % del CPU y ~2 % de la memoria permitidos por transacción.</p>
+  <div class="foot"><span>Fair Launch</span><span>5</span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide"><div class="top"></div>
+  <div class="kicker">Seguridad</div>
+  <h1>Cada regla, con un control y un rechazo</h1>
+  <div class="cols">
+    <div>
+      <ul>
+        <li><b>Especificación</b> con 7 reglas (L1–L7) y 7 invariantes (I1–I7): suministro fijo, bloqueo del equipo, nada antes de tiempo, calendario, comisión, pausa y decodificación explícita.</li>
+        <li><b>Regla de una variable:</b> cada test de rechazo cambia una sola cosa respecto de un control que se acepta.</li>
+        <li><b>Script compilado:</b> evaluamos los validadores ya compilados, con los parámetros reales, no solo el código fuente.</li>
+        <li><b>Auditoría externa</b> en cuatro puntos de control por dos IA (GPT y Claude Fable). Cada hallazgo se reprodujo con un test o se descartó con evidencia. No es una auditoría certificada.</li>
+      </ul>
+    </div>
+    <div class="cols" style="gap:16px">
+      <div class="card"><div class="big">60</div><p>checks en Aiken</p></div>
+      <div class="card"><div class="big">152</div><p>contextos del auditor sobre los scripts compilados, 0 desvíos</p></div>
+      <div class="card"><div class="big">17 + 51</div><p>tests off-chain y del frontend</p></div>
+      <div class="card"><div class="big">e2e</div><p>en devnet Yaci: lanza, rechaza en pausa y libera lineal</p></div>
+    </div>
+  </div>
+  <p class="muted" style="font-size:17px">Ejemplo de hallazgo corregido: un auditor mostró que cobrar de un UTxO falso con el mismo datum podía hacer que la billetera del equipo pusiera los tokens. Ahora el off-chain se niega y la página solo habilita el cobro del bloqueo verificado.</p>
+  <div class="foot"><span>Fair Launch</span><span>6</span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide"><div class="top"></div>
+  <div class="kicker">Herramientas designadas</div>
+  <h1>Construido con el stack oficial, sin atajos</h1>
+  <table>
+    <tr><th>Herramienta</th><th>Cómo se usó</th></tr>
+    <tr><td><b>cardano-init 0.6.0</b></td><td>Proyecto generado con <code>--contracts-library --devnet yaci</code>; el primer commit es el scaffold intacto.</td></tr>
+    <tr><td><b>contracts-library</b> · Compose</td><td><code>vesting/linear</code>: nuestro validador decodifica datum y redeemer y delega cada regla en la biblioteca; off-chain usamos sus helpers de datum.</td></tr>
+    <tr><td><b>contracts-library</b> · Use</td><td><b>Settings</b> precompilado: el interruptor de pausa, leído por la política como entrada de referencia.</td></tr>
+    <tr><td><b>Aiken 1.1.24</b></td><td>Los dos validadores y sus tests.</td></tr>
+    <tr><td><b>MeshJS 2.0.1</b></td><td>Constructores de transacciones, compartidos por el e2e y la dApp.</td></tr>
+    <tr><td><b>Yaci DevKit 0.12</b></td><td>Test de punta a punta dentro de <code>just test</code>.</td></tr>
+    <tr><td><b>just</b></td><td><code>just build</code>, <code>just test</code> y <code>just frontend</code>; desde un clon limpio, todo en verde en ~12 min.</td></tr>
+  </table>
+  <div class="foot"><span>Fair Launch</span><span>7</span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide"><div class="top"></div>
+  <div class="kicker">Modelo de negocio</div>
+  <h1>Una comisión por lanzamiento que nadie puede saltear</h1>
+  <div class="cols">
+    <div>
+      <ul>
+        <li><b>Quién paga:</b> el proyecto que lanza el token, una vez por lanzamiento.</li>
+        <li><b>Qué compra:</b> una señal creíble para sus compradores, "lanzamiento verificado", que cuesta cero comprobar.</li>
+        <li><b>Cómo se cobra:</b> es una regla de la política de acuñación. Sin la comisión, el lanzamiento no existe. No hay servidor ni facturas.</li>
+        <li><b>Costos bajos:</b> sin custodia ni firmas del lado del servidor; la página puede alojarse como sitio estático.</li>
+      </ul>
+    </div>
+    <div>
+      <table>
+        <tr><th>Supuesto (no son datos de mercado)</th><th>Valor</th></tr>
+        <tr><td>Comisión en mainnet</td><td>50 ADA</td></tr>
+        <tr><td>Lanzamientos por mes</td><td>20 / 100 / 300</td></tr>
+        <tr><td>Ingreso mensual</td><td>1.000 / 5.000 / 15.000 ADA</td></tr>
+      </table>
+      <p class="muted" style="font-size:16px">En preprod la comisión es de 5 tADA. Es una constante del protocolo que se fija al desplegar.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Fair Launch</span><span>8</span></div>
+</section>
+
+<!-- 9 -->
+<section class="slide"><div class="top"></div>
+  <div class="kicker">Límites y próximos pasos</div>
+  <h1>Lo que hace, lo que no, y lo que sigue</h1>
+  <div class="cols">
+    <div class="card">
+      <h2><span class="pill warn">Límites declarados</span></h2>
+      <ul>
+        <li>"Verificado" certifica el mecanismo, <b>no la economía del token</b>; por eso la página siempre muestra el porcentaje del equipo.</li>
+        <li>La porción pública va a quien lanza: el protocolo no la protege.</li>
+        <li>Pausar lleva dos transacciones, y cerrar el Settings es irreversible.</li>
+        <li>contracts-library está en pre-release y sin auditar.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2><span class="pill info">Próximos pasos</span></h2>
+      <ul>
+        <li>Bloqueo opcional de liquidez en el mismo lanzamiento.</li>
+        <li>Metadatos estándar (CIP-25/CIP-68) y un registro público de lanzamientos verificados.</li>
+        <li>Credenciales de equipo multifirma, con prueba de que pueden autorizar.</li>
+        <li>Niveles de comisión, o comisión en el token lanzado.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Fair Launch</span><span>9</span></div>
+</section>
+
+<!-- 10 -->
+<section class="slide"><div class="top"></div>
+  <div class="kicker">Experiencia de desarrollo</div>
+  <h1>Lo que aprendimos de las herramientas</h1>
+  <div class="cols">
+    <ul>
+      <li>El scaffold no versiona los lockfiles (<code>aiken.lock</code>, <code>package-lock.json</code>): lo agregamos.</li>
+      <li>Dos e2e en paralelo rompen el faucet de Yaci: los corremos en serie.</li>
+      <li>El proveedor tarda unos segundos en listar un UTxO nuevo: la página relee después de confirmar.</li>
+      <li>El cambio de Settings es en dos pasos (proponer y aplicar): la página lo muestra así.</li>
+    </ul>
+    <ul>
+      <li>Lace puede ofrecer UTxOs ya gastados: la página los filtra contra el proveedor antes de firmar.</li>
+      <li>Blockfrost dejó de aceptar cuentas nuevas el 01/12: la página acepta también un endpoint compatible (Demeter).</li>
+      <li>Koios no sirve desde el navegador (CORS).</li>
+      <li>Todo está registrado con hora, reproducción y sugerencia en <code>FEEDBACK_DX.md</code>.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>Fair Launch</span><span>10</span></div>
+</section>
+
+<!-- 11 -->
+<section class="slide cover">
+  <div class="tag">Pruébenlo</div>
+  <h1 style="font-size:60px">La promesa del equipo, convertida en regla</h1>
+  <div class="sub" style="font-size:26px">
+    <code style="background:rgba(255,255,255,.15);padding:2px 8px;border-radius:6px">just build</code> ·
+    <code style="background:rgba(255,255,255,.15);padding:2px 8px;border-radius:6px">just test</code> ·
+    <code style="background:rgba(255,255,255,.15);padding:2px 8px;border-radius:6px">just frontend</code><br><br>
+    Con la clave propia de Blockfrost y Lace en preprod: lanzar, ver el "✔ Verificado on-chain" y cobrar.
+  </div>
+  <div class="meta">
+    Julio Duhalde · webitexperto@gmail.com<br>
+    github.com/jduhalde/devex-hackathon-julio · youtu.be/Ojkfp2EScY8<br>
+    Licencia Apache-2.0
+  </div>
+</section>
+
+</body>
+</html>

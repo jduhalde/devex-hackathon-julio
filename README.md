@@ -6,6 +6,8 @@ Buyers of new tokens lose money when the team sells its whole allocation right a
 
 **Demo video** (about 3 min, narrated in Spanish): https://youtu.be/Ojkfp2EScY8 — a live launch on preprod, the on-chain verification in the page, and the team's final claim.
 
+**Presentation** (PDF, 11 slides, Spanish): [`docs/pitch.pdf`](docs/pitch.pdf) (source: `docs/pitch.html`).
+
 ## Team
 | Name | Role | Contact |
 |---|---|---|
