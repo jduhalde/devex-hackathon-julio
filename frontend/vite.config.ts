@@ -9,5 +9,8 @@ import { nodePolyfills } from "vite-plugin-node-polyfills";
 export default defineConfig({
   plugins: [react(), nodePolyfills({ include: ["buffer", "crypto", "stream", "util", "process"], globals: { Buffer: true, process: true } })],
   server: { port: 5173, fs: { allow: [".."] } },
+  // ADR-005: the page imports the off-chain package (file:../off-chain); one copy
+  // of Mesh and of contracts-library for both.
+  resolve: { dedupe: ["@meshsdk/core", "@meshsdk/core-cst", "@meshsdk/transaction", "@contracts-library/meshjs"] },
   build: { target: "es2022", chunkSizeWarningLimit: 6000 },
 });

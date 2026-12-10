@@ -1,0 +1,306 @@
+// Fair-launch panel (spec/launch.md). Uses the off-chain package (ADR-005): the
+// same builders the devnet e2e runs, with the CIP-30 wallet as payer.
+import { useEffect, useMemo, useState } from "react";
+import { deserializeAddress, stringToHex, type BuiltTx, type Cip30WalletApi, type UTxO } from "@meshsdk/core";
+import { vestedQuantity, type VestingDatum } from "@contracts-library/meshjs";
+import {
+  FairLaunch,
+  launchSettings,
+  ProtocolSettings,
+  type ProtocolConstants,
+  type SettingsDeployment,
+} from "devex-hackathon-julio-off-chain";
+
+import type { ChainProvider } from "./chain";
+import { toBech32 } from "./chain";
+import { explorerTx, type NetworkName } from "./config";
+import { describeError } from "./errors";
+import { verifyFromChain, type Verification } from "./launchVerify";
+import { enableWallet } from "./wallet";
+
+const PROTOCOL_KEY = "fairlaunch-protocol-v1";
+
+/** What identifies the protocol instance: Settings deployment + fee constants. Public data. */
+type StoredProtocol = {
+  deployment: SettingsDeployment;
+  feeAddress: string;
+  feeLovelace: string;
+  minVestingMs: number;
+};
+
+function loadProtocol(): StoredProtocol | null {
+  try {
+    const raw = localStorage.getItem(PROTOCOL_KEY);
+    return raw ? (JSON.parse(raw) as StoredProtocol) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveProtocol(p: StoredProtocol | null) {
+  try {
+    if (p) localStorage.setItem(PROTOCOL_KEY, JSON.stringify(p));
+    else localStorage.removeItem(PROTOCOL_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+const box: React.CSSProperties = { border: "1px solid #ccc", borderRadius: 8, padding: 16, margin: "16px 0" };
+const warn: React.CSSProperties = { color: "#a40000" };
+const mono: React.CSSProperties = { fontFamily: "monospace", wordBreak: "break-all" };
+const ok: React.CSSProperties = { color: "#006400" };
+
+type Row = { utxo: UTxO; datum: VestingDatum; check: Verification | null };
+
+export function LaunchPanel(props: {
+  provider: ChainProvider | null;
+  network: NetworkName;
+  walletKey: string | null;
+  changeAddress: string | null;
+  walletOk: boolean;
+}) {
+  const { provider, network, walletKey, changeAddress, walletOk } = props;
+  const [protocol, setProtocol] = useState<StoredProtocol | null>(loadProtocol());
+  const [importText, setImportText] = useState("");
+  const [paused, setPaused] = useState<string>("—");
+  const [status, setStatus] = useState("");
+  const [txHash, setTxHash] = useState("");
+  const [rows, setRows] = useState<Row[]>([]);
+  const [now, setNow] = useState(Date.now());
+
+  // Launch form
+  const [name, setName] = useState("FAIR");
+  const [supply, setSupply] = useState("1000000");
+  const [team, setTeam] = useState("200000");
+  const [teamAddr, setTeamAddr] = useState("");
+  const [minutes, setMinutes] = useState("30");
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 10_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const constants: ProtocolConstants | null = useMemo(() => {
+    if (!protocol || !provider) return null;
+    const settings = new ProtocolSettings({ provider, network, wallet: {} as any, deployment: protocol.deployment });
+    return {
+      settings: settings.ref,
+      feeAddress: protocol.feeAddress,
+      feeLovelace: BigInt(protocol.feeLovelace),
+      minVestingMs: protocol.minVestingMs,
+    };
+  }, [protocol, provider, network]);
+
+  /** R-04: ask the wallet again before every tx and check it is the account shown. */
+  const freshWallet = async (): Promise<Cip30WalletApi> => {
+    if (!walletKey || !changeAddress) throw new Error("Conectá la billetera.");
+    const api = await enableWallet(walletKey);
+    const addr = toBech32(await api.getChangeAddress());
+    if (addr !== changeAddress) throw new Error("La billetera cambió de cuenta: apretá \"Actualizar\" arriba y revisá.");
+    return api;
+  };
+
+  const run = async (label: string, build: (api: Cip30WalletApi) => Promise<BuiltTx>, after?: (b: BuiltTx) => void) => {
+    setStatus(`${label}: armando…`);
+    setTxHash("");
+    try {
+      const api = await freshWallet();
+      const built = await build(api);
+      setStatus(`${label}: firmá en la billetera…`);
+      await built.sign();
+      await built.submit();
+      setTxHash(built.txHash);
+      after?.(built);
+      setStatus(`${label}: enviada; esperando confirmación (hasta 3 min)…`);
+      await built.awaitInclusion();
+      setStatus(`${label}: confirmada. Si la próxima falla con "inputs spent", esperá ~1 minuto.`);
+      await refresh();
+    } catch (e) {
+      setStatus(`${label}: ${describeError(e)}`);
+    }
+  };
+
+  const createProtocol = () =>
+    run(
+      "Crear protocolo (Settings)",
+      async (api) => {
+        const r = await launchSettings({ provider: provider!, network, wallet: api, applyDelay: 0 });
+        const p: StoredProtocol = {
+          deployment: r.deployment,
+          feeAddress: changeAddress!,
+          feeLovelace: "5000000",
+          minVestingMs: 20 * 60_000,
+        };
+        saveProtocol(p);
+        setProtocol(p);
+        return r.built;
+      },
+    );
+
+  const setPause = async (value: boolean) => {
+    if (!protocol || !provider) return;
+    await run(value ? "Pausar (propuesta)" : "Reanudar (propuesta)", async (api) => {
+      const s = new ProtocolSettings({ provider, network, wallet: api, deployment: protocol.deployment });
+      return (await s.proposePaused(value)).built;
+    });
+    await run("Aplicar el cambio", async (api) => {
+      const s = new ProtocolSettings({ provider, network, wallet: api, deployment: protocol.deployment });
+      return s.apply();
+    });
+  };
+
+  const doLaunch = () =>
+    run("Lanzar token", async (api) => {
+      const fl = new FairLaunch({ provider: provider!, network, wallet: api, constants: constants! });
+      const teamKeyHash = deserializeAddress(teamAddr.trim() || changeAddress!).pubKeyHash;
+      if (!teamKeyHash) throw new Error("La dirección del equipo no es de una clave.");
+      const r = await fl.launch({
+        tokenNameHex: stringToHex(name.trim()),
+        totalSupply: BigInt(supply),
+        teamAmount: BigInt(team),
+        teamKeyHash,
+        vestingMs: Number(minutes) * 60_000,
+      });
+      return r.built;
+    });
+
+  const claim = (row: Row) =>
+    run("Cobrar lo liberado", async (api) => {
+      const fl = new FairLaunch({ provider: provider!, network, wallet: api, constants: constants! });
+      return fl.claim(row.utxo, row.datum);
+    });
+
+  const refresh = async () => {
+    if (!provider || !constants || !protocol) return;
+    try {
+      const s = new ProtocolSettings({ provider, network, wallet: {} as any, deployment: protocol.deployment });
+      const st = await s.read();
+      setPaused(st.paused ? "PAUSADO" : "activo");
+    } catch (e) {
+      setPaused(`no se pudo leer (${describeError(e)})`);
+    }
+    try {
+      const fl = new FairLaunch({ provider, network, wallet: {} as any, constants });
+      const list = await fl.listVesting();
+      const checked: Row[] = [];
+      for (const v of list) {
+        const a = v.datum.vesting[0];
+        const check = await verifyFromChain(provider as any, v.datum, (seed, totalSupply) =>
+          fl.getScripts({ seed, tokenNameHex: a.assetName, totalSupply, teamAmount: a.total }).policyId,
+        ).catch((e) => ({ verified: false as const, reason: describeError(e) }));
+        checked.push({ ...v, check });
+      }
+      setRows(checked);
+    } catch (e) {
+      setStatus(`No se pudieron leer los vestings: ${describeError(e)}`);
+    }
+  };
+
+  useEffect(() => {
+    void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [constants]);
+
+  const myKey = changeAddress ? deserializeAddress(changeAddress).pubKeyHash : "";
+  const busy = status.endsWith("…");
+  const canAct = walletOk && !!provider && !busy;
+
+  return (
+    <section style={box}>
+      <h2>Lanzamiento justo (fair launch)</h2>
+      <p>
+        Una sola transacción acuña todo el suministro (nunca más), deja la porción del equipo en vesting lineal
+        (contracts-library <code>vesting/linear</code>) que empieza después del lanzamiento, y paga la comisión del protocolo.
+      </p>
+
+      <h3>Protocolo</h3>
+      {!protocol && (
+        <div>
+          <p>No hay un protocolo cargado en este navegador.</p>
+          <button onClick={createProtocol} disabled={!canAct}>Crear protocolo (Settings; la comisión va a esta billetera)</button>
+          <p>
+            o importar uno existente (JSON público):{" "}
+            <input value={importText} onChange={(e) => setImportText(e.target.value)} style={{ width: 380 }} />{" "}
+            <button
+              onClick={() => {
+                try {
+                  const p = JSON.parse(importText) as StoredProtocol;
+                  saveProtocol(p);
+                  setProtocol(p);
+                } catch {
+                  setStatus("JSON inválido");
+                }
+              }}
+            >Importar</button>
+          </p>
+        </div>
+      )}
+      {protocol && constants && (
+        <div>
+          <p>Estado: <b>{paused}</b> · comisión {Number(protocol.feeLovelace) / 1e6} tADA · vesting mínimo {protocol.minVestingMs / 60_000} min</p>
+          <p><small>Settings NFT: <span style={mono}>{constants.settings.policyId}</span></small></p>
+          <p><small>Constantes (públicas, para importar en otro navegador): <span style={mono}>{JSON.stringify(protocol)}</span></small></p>
+          <button onClick={() => setPause(true)} disabled={!canAct}>Pausar lanzamientos</button>{" "}
+          <button onClick={() => setPause(false)} disabled={!canAct}>Reanudar</button>{" "}
+          <button onClick={refresh} disabled={!provider}>Actualizar</button>
+        </div>
+      )}
+
+      {protocol && constants && (
+        <>
+          <h3>Lanzar un token</h3>
+          <p>
+            Nombre <input value={name} onChange={(e) => setName(e.target.value)} size={10} /> · suministro{" "}
+            <input value={supply} onChange={(e) => setSupply(e.target.value)} size={10} /> · equipo{" "}
+            <input value={team} onChange={(e) => setTeam(e.target.value)} size={10} /> · duración (min){" "}
+            <input value={minutes} onChange={(e) => setMinutes(e.target.value)} size={4} />
+          </p>
+          <p>
+            Dirección del equipo (vacío = esta billetera):{" "}
+            <input value={teamAddr} onChange={(e) => setTeamAddr(e.target.value)} style={{ width: 420 }} />
+          </p>
+          <button onClick={doLaunch} disabled={!canAct}>Lanzar</button>
+
+          <h3>Vestings en el contrato</h3>
+          {rows.length === 0 && <p>No hay UTxOs de vesting.</p>}
+          {rows.map((r) => {
+            const a = r.datum.vesting[0];
+            const locked = BigInt(r.utxo.output.amount.find((x) => x.unit === a.policyId + a.assetName)?.quantity ?? "0");
+            const vested = vestedQuantity(a.total, r.datum.startTime, r.datum.endTime, now);
+            const mine = r.datum.beneficiary.kind === "key" && r.datum.beneficiary.hash === myKey;
+            return (
+              <div key={r.utxo.input.txHash + r.utxo.input.outputIndex} style={{ borderTop: "1px solid #eee", padding: "8px 0" }}>
+                {r.check?.verified ? (
+                  <p style={ok}>
+                    ✔ Verificado on-chain: suministro {r.check.totalSupply.toString()} (fijo), equipo {r.check.teamShare}% en vesting.
+                    Acuñado en <a href={explorerTx(network, r.check.mintTx)} target="_blank" rel="noreferrer">{r.check.mintTx.slice(0, 16)}…</a>
+                  </p>
+                ) : (
+                  <p style={warn}>✘ No verificado: {r.check?.reason ?? "—"}. No lo tomes como un lanzamiento del protocolo.</p>
+                )}
+                <p>
+                  Token <span style={mono}>{a.policyId.slice(0, 16)}…{Buffer.from(a.assetName, "hex").toString()}</span> · total del equipo{" "}
+                  {a.total.toString()} · bloqueado ahora {locked.toString()} · liberado a esta hora {vested.toString()}
+                </p>
+                <p>
+                  Calendario: {new Date(r.datum.startTime).toLocaleString()} → {new Date(r.datum.endTime).toLocaleString()}
+                </p>
+                <button onClick={() => claim(r)} disabled={!canAct || !mine || now <= r.datum.startTime}>
+                  Cobrar lo liberado {mine ? "" : "(solo el equipo)"}
+                </button>
+              </div>
+            );
+          })}
+        </>
+      )}
+
+      {status && <p style={{ whiteSpace: "pre-wrap" }}>{status}</p>}
+      {txHash && (
+        <p>
+          Tx: <a href={explorerTx(network, txHash)} target="_blank" rel="noreferrer" style={mono}>{txHash}</a>
+        </p>
+      )}
+    </section>
+  );
+}

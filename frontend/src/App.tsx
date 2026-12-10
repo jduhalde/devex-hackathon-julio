@@ -6,6 +6,7 @@ import { inspectWallet, makeBuilder, makeProvider, scriptAddress, sendToSelf, to
 import { explorerTx, extractBlockfrostKey, readConfig } from "./config";
 import { describeError } from "./errors";
 import { enableWallet, listWallets } from "./wallet";
+import { LaunchPanel } from "./LaunchPanel";
 
 const SESSION_KEY = "provider-key";
 
@@ -191,6 +192,14 @@ export function App() {
           </div>
         )}
       </section>
+
+      <LaunchPanel
+        provider={provider}
+        network={config.network}
+        walletKey={walletKey}
+        changeAddress={info?.changeAddress ?? null}
+        walletOk={walletOk}
+      />
 
       <section style={box}>
         <h2>Contratos (blueprint)</h2>
