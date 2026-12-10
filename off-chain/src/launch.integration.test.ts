@@ -156,8 +156,10 @@ async function freshWallet(provider: YaciProvider) {
 
     // Someone other than the team cannot claim (the key guard is the team's).
     const stranger = new FairLaunch({ provider, network, wallet: admin.wallet, constants });
+    // Building works (the guard only names the team key); the ledger refuses the
+    // tx without the team's signature, so sign + submit must fail.
     const strangerClaim = await stranger.claim(after1!.utxo, after1!.datum);
-    await expect(strangerClaim.sign()).rejects.toThrow();
+    await expect(signAndSubmit(strangerClaim)).rejects.toThrow();
 
     // After the end: the team claims the rest; nothing stays locked.
     await waitUntil(provider, datum.endTime + 5_000);

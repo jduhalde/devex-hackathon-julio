@@ -116,12 +116,16 @@ export function launchScriptCbor(
 
 /** Decode a VestingDatum from an inline datum (CBOR hex). Throws if malformed. */
 export function parseVestingDatum(cbor: string): VestingDatum {
+  // Mesh 2 decodes constructor indices and ints as bigint (0n), not number.
   const d = deserializeDatum(cbor);
   const f = d.fields;
-  if (d.constructor !== 0 || !Array.isArray(f) || f.length !== 6) throw new Error("not a VestingDatum");
+  if (BigInt(d.constructor ?? -1) !== 0n || !Array.isArray(f) || f.length !== 6) throw new Error("not a VestingDatum");
   const cred = (c: any) => {
-    if (c.fields?.length !== 1 || typeof c.fields[0].bytes !== "string") throw new Error("bad credential");
-    return { kind: c.constructor === 0 ? "key" : "script", hash: c.fields[0].bytes } as const;
+    const k = BigInt(c.constructor ?? -1);
+    if ((k !== 0n && k !== 1n) || c.fields?.length !== 1 || typeof c.fields[0].bytes !== "string") {
+      throw new Error("bad credential");
+    }
+    return { kind: k === 0n ? "key" : "script", hash: c.fields[0].bytes } as const;
   };
   const int = (x: any) => {
     if (x.int === undefined) throw new Error("bad int");
@@ -130,11 +134,14 @@ export function parseVestingDatum(cbor: string): VestingDatum {
   return {
     beneficiary: cred(f[0]),
     locker: cred(f[1]),
-    vesting: f[2].list.map((a: any) => ({
+    vesting: f[2].list.map((a: any) => {
+      if (BigInt(a.constructor ?? -1) !== 0n || a.fields?.length !== 3) throw new Error("bad asset");
+      return {
       policyId: a.fields[0].bytes,
       assetName: a.fields[1].bytes,
       total: int(a.fields[2]),
-    })),
+      };
+    }),
     startTime: Number(int(f[3])),
     endTime: Number(int(f[4])),
     recoveryTime: Number(int(f[5])),
