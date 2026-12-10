@@ -38,10 +38,8 @@ function saveProtocol(p: StoredProtocol | null) {
   }
 }
 
-const box: React.CSSProperties = { border: "1px solid #ccc", borderRadius: 8, padding: 16, margin: "16px 0" };
-const warn: React.CSSProperties = { color: "#a40000" };
-const mono: React.CSSProperties = { fontFamily: "monospace", wordBreak: "break-all" };
-const ok: React.CSSProperties = { color: "#006400" };
+const pct = (part: bigint, total: bigint) => (total > 0n ? Number((part * 10_000n) / total) / 100 : 0);
+const fmt = (n: bigint) => n.toLocaleString("es-AR");
 
 type Row = { utxo: UTxO; datum: VestingDatum; check: Verification | null };
 
@@ -231,79 +229,103 @@ export function LaunchPanel(props: {
   const canAct = walletOk && !!provider && !busy;
 
   return (
-    <section style={box}>
-      <h2>Lanzamiento justo (fair launch)</h2>
-      <p>
-        Una sola transacción acuña todo el suministro (nunca más), deja la porción del equipo en vesting lineal
-        (contracts-library <code>vesting/linear</code>) que empieza después del lanzamiento, y paga la comisión del protocolo.
-      </p>
-
-      <h3>Protocolo</h3>
-      {!protocol && (
-        <div>
-          <p>No hay un protocolo cargado en este navegador.</p>
-          <button onClick={createProtocol} disabled={!canAct}>Crear protocolo (Settings; la comisión va a esta billetera)</button>
-          <p>
-            o importar uno existente (JSON público):{" "}
-            <input value={importText} onChange={(e) => setImportText(e.target.value)} style={{ width: 380 }} />{" "}
-            <button
-              onClick={() => {
-                try {
-                  const p = parseProtocol(importText);
-                  saveProtocol(p);
-                  setProtocol(p);
-                } catch (e) {
-                  setStatus(`Constantes inválidas: ${describeError(e)}`);
-                }
-              }}
-            >Importar</button>
-          </p>
-        </div>
-      )}
-      {protocol && constants && (
-        <div>
-          <p>
-            {official ? (
-              <span style={ok}>Protocolo oficial de este repositorio (preprod).</span>
-            ) : (
-              <span style={warn}>Instancia propia, no es el protocolo oficial: sus lanzamientos no se marcan como oficiales.</span>
-            )}{" "}
-            {!official && props.network === "preprod" && (
-              <button onClick={() => { saveProtocol(null); setProtocol(CANONICAL_PREPROD); }}>Usar el protocolo oficial</button>
+    <>
+      <section className="card">
+        <h2>
+          <span className="step">3</span> Protocolo{" "}
+          {protocol && (official ? <span className="pill ok">oficial de este repositorio</span> : <span className="pill warn">instancia propia</span>)}{" "}
+          {protocol && constants && (
+            paused === "activo" ? <span className="pill ok">activo</span>
+              : paused === "PAUSADO" ? <span className="pill amber">pausado</span>
+              : <span className="pill info">{paused}</span>
+          )}
+        </h2>
+        <p className="muted">
+          Una sola transacción acuña todo el suministro (nunca más), deja la porción del equipo en vesting lineal
+          (contracts-library <code>vesting/linear</code>) que empieza después del lanzamiento, y paga la comisión del protocolo.
+        </p>
+        {!protocol && (
+          <div>
+            <p>No hay un protocolo cargado en este navegador.</p>
+            <button className="primary" onClick={createProtocol} disabled={!canAct}>Crear protocolo (Settings; la comisión va a esta billetera)</button>
+            <p>
+              o importar uno existente (JSON público):{" "}
+              <input value={importText} onChange={(e) => setImportText(e.target.value)} style={{ width: 380 }} />{" "}
+              <button
+                onClick={() => {
+                  try {
+                    const p = parseProtocol(importText);
+                    saveProtocol(p);
+                    setProtocol(p);
+                  } catch (e) {
+                    setStatus(`Constantes inválidas: ${describeError(e)}`);
+                  }
+                }}
+              >Importar</button>
+            </p>
+          </div>
+        )}
+        {protocol && constants && (
+          <div>
+            {!official && (
+              <p className="msg warn">
+                Instancia propia, no es el protocolo oficial: sus lanzamientos no se marcan como oficiales.{" "}
+                {props.network === "preprod" && (
+                  <button onClick={() => { saveProtocol(null); setProtocol(CANONICAL_PREPROD); }}>Usar el protocolo oficial</button>
+                )}
+              </p>
             )}
-          </p>
-          <p>Estado: <b>{paused}</b> · comisión {Number(protocol.feeLovelace) / 1e6} tADA · vesting mínimo {protocol.minVestingMs / 60_000} min</p>
-          <p><small>Settings NFT: <span style={mono}>{constants.settings.policyId}</span></small></p>
-          <p><small>Constantes (públicas, para importar en otro navegador): <span style={mono}>{JSON.stringify(protocol)}</span></small></p>
-          <button onClick={() => setPause(true)} disabled={!canAct || pendingAt !== null}>Pausar lanzamientos</button>{" "}
-          <button onClick={() => setPause(false)} disabled={!canAct || pendingAt !== null}>Reanudar</button>{" "}
-          {pendingAt !== null && (
-            <button onClick={applyPending} disabled={!canAct || now < pendingAt + 20_000}>
-              Aplicar cambio pendiente {now < pendingAt + 20_000 ? `(desde las ${new Date(pendingAt + 20_000).toLocaleTimeString()})` : ""}
-            </button>
-          )}{" "}
-          <button onClick={() => { setReadAt("leyendo…"); void refresh(); }} disabled={!provider}>Actualizar</button>{" "}
-          <small>{readAt && (readAt.endsWith("…") ? readAt : `leído de la cadena a las ${readAt}`)}</small>
-        </div>
+            <div className="facts">
+              <div className="fact"><div className="k">Estado</div><div className="v">{paused}</div></div>
+              <div className="fact"><div className="k">Comisión por lanzamiento</div><div className="v">{Number(protocol.feeLovelace) / 1e6} tADA</div></div>
+              <div className="fact"><div className="k">Vesting mínimo</div><div className="v">{protocol.minVestingMs / 60_000} min</div></div>
+            </div>
+            <div className="toolbar">
+              <button onClick={() => setPause(true)} disabled={!canAct || pendingAt !== null}>Pausar lanzamientos</button>
+              <button onClick={() => setPause(false)} disabled={!canAct || pendingAt !== null}>Reanudar</button>
+              {pendingAt !== null && (
+                <button className="primary" onClick={applyPending} disabled={!canAct || now < pendingAt + 20_000}>
+                  Aplicar cambio pendiente {now < pendingAt + 20_000 ? `(desde las ${new Date(pendingAt + 20_000).toLocaleTimeString()})` : ""}
+                </button>
+              )}
+              <button onClick={() => { setReadAt("leyendo…"); void refresh(); }} disabled={!provider}>Actualizar</button>
+              <small>{readAt && (readAt.endsWith("…") ? readAt : `leído de la cadena a las ${readAt}`)}</small>
+            </div>
+            <details>
+              <summary><small>Settings NFT y constantes públicas (para importar en otro navegador)</small></summary>
+              <p><small>Settings NFT: <span className="mono">{constants.settings.policyId}</span></small></p>
+              <p><small><span className="mono">{JSON.stringify(protocol)}</span></small></p>
+            </details>
+          </div>
+        )}
+      </section>
+
+      {protocol && constants && (
+        <section className="card">
+          <h2><span className="step">4</span> Lanzar un token</h2>
+          <div className="fields">
+            <label>Nombre<input value={name} onChange={(e) => setName(e.target.value)} /></label>
+            <label>Suministro total<input value={supply} onChange={(e) => setSupply(e.target.value)} inputMode="numeric" /></label>
+            <label>Porción del equipo (en vesting)<input value={team} onChange={(e) => setTeam(e.target.value)} inputMode="numeric" /></label>
+            <label>Duración del vesting (min)<input value={minutes} onChange={(e) => setMinutes(e.target.value)} inputMode="numeric" /></label>
+          </div>
+          <div className="fields wide">
+            <label>
+              Dirección del equipo (vacío = esta billetera)
+              <input value={teamAddr} onChange={(e) => setTeamAddr(e.target.value)} />
+            </label>
+          </div>
+          <div className="toolbar">
+            <button className="primary" onClick={doLaunch} disabled={!canAct}>Lanzar</button>
+            <small>Una firma: acuña el suministro, bloquea la porción del equipo y paga la comisión.</small>
+          </div>
+        </section>
       )}
 
       {protocol && constants && (
-        <>
-          <h3>Lanzar un token</h3>
-          <p>
-            Nombre <input value={name} onChange={(e) => setName(e.target.value)} size={10} /> · suministro{" "}
-            <input value={supply} onChange={(e) => setSupply(e.target.value)} size={10} /> · equipo{" "}
-            <input value={team} onChange={(e) => setTeam(e.target.value)} size={10} /> · duración (min){" "}
-            <input value={minutes} onChange={(e) => setMinutes(e.target.value)} size={4} />
-          </p>
-          <p>
-            Dirección del equipo (vacío = esta billetera):{" "}
-            <input value={teamAddr} onChange={(e) => setTeamAddr(e.target.value)} style={{ width: 420 }} />
-          </p>
-          <button onClick={doLaunch} disabled={!canAct}>Lanzar</button>
-
-          <h3>Vestings en el contrato</h3>
-          {rows.length === 0 && <p>No hay UTxOs de vesting.</p>}
+        <section className="card">
+          <h2><span className="step">5</span> Vestings en el contrato <span className="pill info">{rows.length}</span></h2>
+          {rows.length === 0 && <p className="muted">No hay UTxOs de vesting.</p>}
           {rows.map((r) => {
             const a = r.datum.vesting[0];
             const locked = BigInt(r.utxo.output.amount.find((x) => x.unit === a.policyId + a.assetName)?.quantity ?? "0");
@@ -313,41 +335,58 @@ export function LaunchPanel(props: {
             // (F-PC34-A-01: otherwise the continuation would be paid from the wallet).
             const mustStay = a.total - vested;
             const claimable = r.check?.verified === true && locked > 0n && locked >= mustStay;
+            const claimed = a.total - locked > 0n ? a.total - locked : 0n;
+            const claimableNow = vested - claimed > 0n ? vested - claimed : 0n;
             return (
-              <div key={r.utxo.input.txHash + r.utxo.input.outputIndex} style={{ borderTop: "1px solid #eee", padding: "8px 0" }}>
+              <div className="vest" key={r.utxo.input.txHash + r.utxo.input.outputIndex}>
+                <div className="vest-head">
+                  <span className="vest-name">{Buffer.from(a.assetName, "hex").toString()}</span>
+                  <small className="mono">policy {a.policyId.slice(0, 16)}…</small>
+                </div>
                 {r.check?.verified && locked === 0n ? (
-                  <p style={warn}>✘ Este UTxO no tiene tokens del lanzamiento: no es el bloqueo del equipo (cualquiera puede crear uno con el mismo datum).</p>
+                  <p className="msg warn">✘ Este UTxO no tiene tokens del lanzamiento: no es el bloqueo del equipo (cualquiera puede crear uno con el mismo datum).</p>
                 ) : r.check?.verified ? (
-                  <p style={ok}>
-                    ✔ Verificado on-chain{official ? " (protocolo oficial)" : " contra una instancia propia, no la oficial"}: suministro {r.check.totalSupply.toString()} (fijo), equipo {r.check.teamShare}% en vesting con este calendario.
+                  <p className="msg ok">
+                    <b>✔ Verificado on-chain{official ? " (protocolo oficial)" : " contra una instancia propia, no la oficial"}</b>: suministro {fmt(r.check.totalSupply)} (fijo), equipo {r.check.teamShare}% en vesting con este calendario.
                     Acuñado en <a href={explorerTx(network, r.check.mintTx)} target="_blank" rel="noreferrer">{r.check.mintTx.slice(0, 16)}…</a>
                   </p>
                 ) : (
-                  <p style={warn}>✘ No verificado: {r.check?.reason ?? "—"}. No lo tomes como un lanzamiento del protocolo.</p>
+                  <p className="msg warn">✘ No verificado: {r.check?.reason ?? "—"}. No lo tomes como un lanzamiento del protocolo.</p>
                 )}
+                <div className="bar" title={`liberado ${pct(vested, a.total)}%`}>
+                  <span className="claimed" style={{ width: `${pct(claimed, a.total)}%` }} />
+                  <span className="claimable" style={{ width: `${pct(claimableNow, a.total)}%` }} />
+                </div>
+                <div className="legend">
+                  <span><i style={{ background: "#6b7a99" }} />cobrado {fmt(claimed)}</span>
+                  <span><i style={{ background: "#12a150" }} />cobrable ahora ≈{fmt(claimableNow)}</span>
+                  <span><i style={{ background: "#e7ebf3" }} />todavía bloqueado {fmt(a.total - vested > 0n ? a.total - vested : 0n)}</span>
+                  <span>total del equipo {fmt(a.total)} · en el contrato {fmt(locked)}</span>
+                </div>
                 <p>
-                  Token <span style={mono}>{a.policyId.slice(0, 16)}…{Buffer.from(a.assetName, "hex").toString()}</span> · total del equipo{" "}
-                  {a.total.toString()} · bloqueado ahora {locked.toString()} · cobrable ahora ≈{(vested - (a.total - locked) > 0n ? vested - (a.total - locked) : 0n).toString()}{" "}
-                  <small>(según el reloj de esta computadora; la tx usa la hora de la cadena)</small>
+                  <small>
+                    Calendario: {new Date(r.datum.startTime).toLocaleString()} → {new Date(r.datum.endTime).toLocaleString()} (liberado {pct(vested, a.total)}% según el reloj de esta computadora; la tx usa la hora de la cadena)
+                  </small>
                 </p>
-                <p>
-                  Calendario: {new Date(r.datum.startTime).toLocaleString()} → {new Date(r.datum.endTime).toLocaleString()}
-                </p>
-                <button onClick={() => claim(r)} disabled={!canAct || !mine || now <= r.datum.startTime || !claimable}>
+                <button className={mine && claimable ? "primary" : ""} onClick={() => claim(r)} disabled={!canAct || !mine || now <= r.datum.startTime || !claimable}>
                   Cobrar lo liberado {mine ? "" : "(solo el equipo)"}
                 </button>
               </div>
             );
           })}
-        </>
+        </section>
       )}
 
-      {status && <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{status}</p>}
-      {txHash && (
-        <p>
-          Tx: <a href={explorerTx(network, txHash)} target="_blank" rel="noreferrer" style={mono}>{txHash}</a>
-        </p>
+      {(status || txHash) && (
+        <section className="card status-dock">
+          {status && <p className="status">{status}</p>}
+          {txHash && (
+            <p>
+              Tx: <a href={explorerTx(network, txHash)} target="_blank" rel="noreferrer" className="mono">{txHash}</a>
+            </p>
+          )}
+        </section>
       )}
-    </section>
+    </>
   );
 }

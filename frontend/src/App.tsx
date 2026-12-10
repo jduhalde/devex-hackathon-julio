@@ -18,9 +18,6 @@ function readSessionKey(): string | null {
   }
 }
 
-const box: React.CSSProperties = { border: "1px solid #ccc", borderRadius: 8, padding: 16, margin: "16px 0" };
-const warn: React.CSSProperties = { color: "#a40000" };
-const mono: React.CSSProperties = { fontFamily: "monospace", wordBreak: "break-all" };
 
 export function App() {
   const [sessionKey, setSessionKey] = useState<string | null>(readSessionKey());
@@ -122,20 +119,29 @@ export function App() {
   const walletOk = info !== null && info.networkId === 0 && info.providerCheck !== "mismatch";
 
   return (
-    <main style={{ maxWidth: 960, margin: "0 auto", padding: 24, fontFamily: "system-ui, sans-serif" }}>
-      <h1>dApp — {config.network}</h1>
+    <main>
+      <header className="hero">
+        <div className="hero-top">
+          <h1>Fair Launch</h1>
+          <span className="pill">Cardano · {config.network}</span>
+        </div>
+        <p>
+          Lanzá un token con suministro fijo en una sola transacción: la porción del equipo queda bloqueada
+          on-chain en un vesting lineal, y cualquiera puede verificarlo desde la cadena.
+        </p>
+      </header>
 
-      <section style={box}>
-        <h2>Proveedor</h2>
+      <section className="card">
+        <h2><span className="step">1</span> Proveedor {provider ? <span className="pill ok">conectado</span> : <span className="pill amber">falta la clave</span>}</h2>
         <p>
           {config.provider} · red {config.network} · clave:{" "}
           {config.keySource === "env" ? "de frontend/.env.local" : config.keySource === "session" ? "de esta sesión" : "sin clave"}
         </p>
         {problems.map((p) => (
-          <p key={p} style={warn}>{p}</p>
+          <p key={p} className="msg warn">{p}</p>
         ))}
         {config.provider === "koios" && (
-          <p style={warn}>
+          <p className="msg warn">
             Koios (preprod) no funciona desde el navegador: su respuesta no trae el encabezado CORS
             Access-Control-Allow-Origin (verificado el 07/12/2026). Usá Blockfrost en el frontend.
           </p>
@@ -147,25 +153,25 @@ export function App() {
               placeholder={config.provider === "blockfrost" ? `project id de Blockfrost (${config.network}…) o URL https compatible (Demeter)` : "token de Koios (opcional)"}
               value={keyInput}
               onChange={(e) => setKeyInput(e.target.value)}
-              style={{ width: 380 }}
+              style={{ width: 460 }}
             />{" "}
-            <button onClick={saveKey} disabled={!keyInput.trim()}>Usar esta clave</button>
+            <button className="primary" onClick={saveKey} disabled={!keyInput.trim()}>Usar esta clave</button>
             <br />
             <small>Se guarda solo en esta pestaña del navegador (sessionStorage); no se envía a ningún servidor nuestro.</small>
           </p>
         )}
       </section>
 
-      <section style={box}>
-        <h2>Billetera</h2>
-        {wallets.length === 0 && <p style={warn}>No se encontró ninguna billetera CIP-30 (instalá Lace o Eternl).</p>}
+      <section className="card">
+        <h2><span className="step">2</span> Billetera {walletOk ? <span className="pill ok">conectada</span> : <span className="pill amber">sin conectar</span>}</h2>
+        {wallets.length === 0 && <p className="msg warn">No se encontró ninguna billetera CIP-30 (instalá Lace o Eternl).</p>}
         {wallets.map((w) => (
-          <button key={w.key} onClick={() => connect(w.key)} disabled={!provider} style={{ marginRight: 8 }}>
+          <button key={w.key} onClick={() => connect(w.key)} disabled={!provider} className={info ? "" : "primary"}>
             {w.icon && <img src={w.icon} alt="" width={16} height={16} />} {w.name}
           </button>
         ))}
         {wallets.length > 0 && !info && (
-          <p style={warn}>
+          <p className="msg warn">
             {provider ? "Billetera no conectada: apretá el botón de tu billetera (Lace) y aceptá en la ventana que abre." : "Primero cargá la clave del proveedor (arriba); después conectá la billetera."}
           </p>
         )}
@@ -175,20 +181,20 @@ export function App() {
               <button onClick={refresh}>Actualizar</button>{" "}
               <small>{readAt ? `leído a las ${readAt}` : ""}</small>
             </p>
-            <p>Dirección: <span style={mono}>{info.changeAddress}</span></p>
+            <p>Dirección: <span className="mono">{info.changeAddress}</span></p>
             <p>
               UTxOs: {info.utxoCount}{" "}
               <small>
                 (control de red: el proveedor lista {info.providerUtxoCount ?? "—"} para esta dirección; en común con la billetera: {info.commonUtxoCount})
               </small>
             </p>
-            {info.networkId !== 0 && <p style={warn}>La billetera está en mainnet: cambiala a {config.network}.</p>}
+            {info.networkId !== 0 && <p className="msg warn">La billetera está en mainnet: cambiala a {config.network}.</p>}
             {info.providerCheck === "mismatch" && (
-              <p style={warn}>Los UTxOs de la billetera no existen en {config.network} según el proveedor: la billetera está en otra red de prueba (por ejemplo, preview).</p>
+              <p className="msg warn">Los UTxOs de la billetera no existen en {config.network} según el proveedor: la billetera está en otra red de prueba (por ejemplo, preview).</p>
             )}
             {info.providerCheck === "empty" && <p>La billetera no tiene fondos: pedí tADA en el faucet de {config.network}.</p>}
             {info.providerCheck === "unverified" && (
-              <p style={{ color: "#8a5a00" }}>No se pudo verificar la red con el proveedor ({info.checkError}). Comprobá en Lace que esté en {config.network} antes de firmar.</p>
+              <p className="msg amber">No se pudo verificar la red con el proveedor ({info.checkError}). Comprobá en Lace que esté en {config.network} antes de firmar.</p>
             )}
           </div>
         )}
@@ -202,21 +208,21 @@ export function App() {
         walletOk={walletOk}
       />
 
-      <section style={box}>
-        <h2>Contratos (blueprint)</h2>
-        {!blueprint && <p style={warn}>No hay blueprint: corré <code>just build</code> en la raíz del proyecto.</p>}
+      <details className="card">
+        <summary>Detalles técnicos: contratos (blueprint)</summary>
+        {!blueprint && <p className="msg warn">No hay blueprint: corré <code>just build</code> en la raíz del proyecto.</p>}
         {rows.length > 0 && (
-          <table style={{ borderCollapse: "collapse", width: "100%" }}>
+          <table>
             <thead>
-              <tr><th align="left">Validador</th><th align="left">Propósitos</th><th align="left">Hash / policy ID</th><th align="left">Dirección ({config.network})</th></tr>
+              <tr><th>Validador</th><th>Propósitos</th><th>Hash / policy ID</th><th>Dirección ({config.network})</th></tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.name}>
                   <td>{r.name}</td>
                   <td>{r.purposes.join(", ")}</td>
-                  <td style={mono}>{r.parameters > 0 ? `con ${r.parameters} parámetro(s): depende de la instancia` : r.hash}</td>
-                  <td style={mono}>
+                  <td className="mono">{r.parameters > 0 ? `con ${r.parameters} parámetro(s): depende de la instancia` : r.hash}</td>
+                  <td className="mono">
                     {r.parameters > 0 || !r.purposes.includes("spend") || !builder ? "—" : scriptAddress(builder, r.compiledCode)}
                   </td>
                 </tr>
@@ -224,19 +230,19 @@ export function App() {
             </tbody>
           </table>
         )}
-      </section>
+      </details>
 
-      <section style={box}>
-        <h2>Prueba de punta a punta</h2>
+      <details className="card">
+        <summary>Detalles técnicos: prueba de la billetera (sin scripts)</summary>
         <p>Se envía 2 tADA a sí misma: comprueba armar, firmar con la billetera y enviar, sin scripts.</p>
         <button onClick={smokeTest} disabled={!walletOk || !builder}>Enviar transacción de prueba</button>
-        {status && <p style={{ whiteSpace: "pre-wrap" }}>{status}</p>}
+        {status && <p className="status">{status}</p>}
         {txHash && (
           <p>
-            Tx: <a href={explorerTx(config.network, txHash)} target="_blank" rel="noreferrer" style={mono}>{txHash}</a>
+            Tx: <a href={explorerTx(config.network, txHash)} target="_blank" rel="noreferrer" className="mono">{txHash}</a>
           </p>
         )}
-      </section>
+      </details>
     </main>
   );
 }
