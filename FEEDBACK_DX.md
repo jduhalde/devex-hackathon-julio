@@ -17,8 +17,10 @@ cardano-init 0.6.0 (`--contracts-library --devnet yaci`), contracts-library-aike
 | 10:17 | Baseline `just build && just test`: All tests passed (template e2e 374 s) | ~10 min |
 | 10:20 | Product chosen: fair token launch (team allocation vesting + fee + pause) | |
 | | Spec v1 | |
-| | Validator + tests green (`just test`) | |
+| 10:31 | Validators + 32 own tests green (Claude's env) | |
+| 11:29 | Full flow on Yaci: `just test` All tests passed (our e2e 618 s, template 374 s) | |
 | | Off-chain on devnet | |
+| 11:39 | Preprod: protocol Settings created from the page with Lace (`672c84db…`) | |
 | | Deployed to preprod | |
 | | Frontend working against preprod | |
 | | Final commit + submission form | |
@@ -50,6 +52,12 @@ cardano-init 0.6.0 (`--contracts-library --devnet yaci`), contracts-library-aike
 - **Cause:** (hypothesis, consistent with the log) the faucet spends one UTxO per top-up; concurrent top-ups collide.
 - **Workaround:** `fileParallelism: false` in `off-chain/vitest.config.ts` + retry top-ups. **Time lost:** ~8 min.
 - **Suggestion:** the generated e2e could note it; the faucet could queue requests or return a retryable error.
+
+### DX-6: the provider lists a new UTxO some seconds after the tx is in a block
+- **When:** 11:39 · **Tool:** Mesh 2 `awaitInclusion()` + Blockfrost (preprod)
+- **Symptom:** right after "confirmed", reading the Settings UTxO by address answered `Settings UTxO not found`; pressing "Actualizar" a minute later showed it.
+- **Workaround:** the page reads again 20 s and 45 s after a confirmation.
+- **Suggestion:** document that "included" (by tx hash) can precede the address index.
 
 ## What worked well
 - `cardano-init@0.6.0 --contracts-library --devnet yaci`: DEPS OK and a green `just build && just test` on the first try.

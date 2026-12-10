@@ -115,7 +115,10 @@ export function LaunchPanel(props: {
       setStatus(`${label}: enviada; esperando confirmación (hasta 3 min)…`);
       await built.awaitInclusion();
       setStatus(`${label}: confirmada. Si la próxima falla con "inputs spent", esperá ~1 minuto.`);
+      // The provider may index the new UTxOs a little after the block (DX-6): read now and again later.
       await refresh();
+      setTimeout(() => void refresh(), 20_000);
+      setTimeout(() => void refresh(), 45_000);
     } catch (e) {
       setStatus(`${label}: ${describeError(e)}`);
     }
