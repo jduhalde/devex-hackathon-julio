@@ -45,7 +45,8 @@ export function App() {
 
   const saveKey = () => {
     // Keep only the project id if the pasted text carries more (08/12 lesson).
-    const k = config.provider === "blockfrost" ? extractBlockfrostKey(keyInput, config.network).key : keyInput.trim();
+    const raw = keyInput.trim();
+    const k = config.provider === "blockfrost" && !raw.startsWith("https://") ? extractBlockfrostKey(raw, config.network).key : raw;
     try {
       sessionStorage.setItem(SESSION_KEY, k);
     } catch {
@@ -143,7 +144,7 @@ export function App() {
           <p>
             <input
               type="password"
-              placeholder={config.provider === "blockfrost" ? `project id de Blockfrost (${config.network}…)` : "token de Koios (opcional)"}
+              placeholder={config.provider === "blockfrost" ? `project id de Blockfrost (${config.network}…) o URL https compatible (Demeter)` : "token de Koios (opcional)"}
               value={keyInput}
               onChange={(e) => setKeyInput(e.target.value)}
               style={{ width: 380 }}

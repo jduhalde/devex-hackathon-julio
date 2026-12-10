@@ -8,7 +8,7 @@ export type ProviderKind = "blockfrost" | "koios";
 export type FrontendConfig = {
   network: NetworkName;
   provider: ProviderKind;
-  /** Blockfrost project id or Koios token ("" = Koios public tier). */
+  /** Blockfrost project id, a Blockfrost-compatible https URL, or Koios token ("" = Koios public tier). */
   key: string;
   /** Where the key came from, to tell the user. */
   keySource: "env" | "session" | "none";
@@ -61,6 +61,15 @@ export function readConfig(env: EnvLike, sessionKey?: string | null): ConfigResu
     keySource = "session";
   }
 
+  // A Blockfrost-COMPATIBLE endpoint given as a URL (e.g. Demeter, which IOG points to
+  // since Blockfrost stopped accepting new accounts on 2026-12-01): its access key is in
+  // the URL itself. The wallet/provider network check (R-06) still runs on it.
+  if (provider === "blockfrost" && /^https:\/\//.test(key)) {
+    if (!key.toLowerCase().includes(network)) {
+      problems.push(`La URL del proveedor no menciona "${network}": revisá que sea de ${network}.`);
+    }
+    return { config: { network, provider, key, keySource }, problems };
+  }
   if (provider === "blockfrost") {
     const ex = extractBlockfrostKey(key, network);
     if (ex.cleaned) {

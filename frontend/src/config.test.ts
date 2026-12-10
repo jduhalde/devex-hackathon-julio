@@ -62,3 +62,15 @@ describe("extractBlockfrostKey (08/12: key pasted with label and 6 times)", () =
     expect(readConfig({}, "preprodABC").problems.join()).toMatch(/tiene 10 caracteres/);
   });
 });
+
+describe("Blockfrost-compatible URL (Demeter)", () => {
+  it("accepts an https URL that names the network", () => {
+    const r = readConfig({}, "https://example-key.cardano-preprod-v0.blockfrost-m1.demeter.run");
+    expect(r.config.key).toBe("https://example-key.cardano-preprod-v0.blockfrost-m1.demeter.run");
+    expect(r.problems).toEqual([]);
+  });
+  it("warns when the URL does not name the network", () => {
+    const r = readConfig({}, "https://example.com/api/v0");
+    expect(r.problems.length).toBe(1);
+  });
+});

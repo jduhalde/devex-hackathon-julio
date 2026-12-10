@@ -309,6 +309,10 @@ export function LaunchPanel(props: {
             const locked = BigInt(r.utxo.output.amount.find((x) => x.unit === a.policyId + a.assetName)?.quantity ?? "0");
             const vested = vestedQuantity(a.total, r.datum.startTime, r.datum.endTime, now);
             const mine = r.datum.beneficiary.kind === "key" && r.datum.beneficiary.hash === myKey;
+            // Claim only the verified lock, and only if it holds what must stay locked
+            // (F-PC34-A-01: otherwise the continuation would be paid from the wallet).
+            const mustStay = a.total - vested;
+            const claimable = r.check?.verified === true && locked > 0n && locked >= mustStay;
             return (
               <div key={r.utxo.input.txHash + r.utxo.input.outputIndex} style={{ borderTop: "1px solid #eee", padding: "8px 0" }}>
                 {r.check?.verified && locked === 0n ? (
@@ -329,7 +333,7 @@ export function LaunchPanel(props: {
                 <p>
                   Calendario: {new Date(r.datum.startTime).toLocaleString()} → {new Date(r.datum.endTime).toLocaleString()}
                 </p>
-                <button onClick={() => claim(r)} disabled={!canAct || !mine || now <= r.datum.startTime || locked === 0n}>
+                <button onClick={() => claim(r)} disabled={!canAct || !mine || now <= r.datum.startTime || !claimable}>
                   Cobrar lo liberado {mine ? "" : "(solo el equipo)"}
                 </button>
               </div>

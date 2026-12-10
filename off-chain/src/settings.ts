@@ -97,7 +97,7 @@ export function settingsScriptFor(deployment: SettingsDeployment) {
   return settingsTypedScript(settingsParams(deployment));
 }
 
-/** The settings NFT and address the protocol's `redeem` validator reads. */
+/** The settings NFT and address the `launch` policy reads. */
 export function settingsRefFor(
   deployment: SettingsDeployment,
   networkId: number,

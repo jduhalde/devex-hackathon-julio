@@ -546,6 +546,19 @@ test launch_fee_with_ref_script_fails() fail {
   )
 }
 
+// F-PC34-A-08 (auditor): one variable — only the quantity at the vesting output;
+// the fee output stays clean, so the failure is the quantity rule, not L6.
+test launch_vesting_short_quantity_only_fails() fail {
+  run_launch(
+    t_launch_tx()
+      |> with_outputs(
+          t_vesting_out(t_datum(), t_team - 1),
+          t_fee_out(t_fee, t_policy_tag()),
+        ),
+    t_team,
+  )
+}
+
 // L6 — fee
 test launch_fee_wrong_address_fails() fail {
   let f =

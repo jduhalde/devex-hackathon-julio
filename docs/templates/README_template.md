@@ -65,7 +65,7 @@ Specification with invariants: [`spec/<file>.md`](spec/<file>.md).
 - Known limitations and trust assumptions: <list>.
 
 ## Pre-existing components (declared per the rules)
-Prepared before the hackathon and reused; only work done during the hackathon should be judged:
+Prepared before the hackathon and reused; declared per the rules:
 - `frontend/` base (wallet connection, provider key handling, blueprint table, smoke transaction), `tools/` (deployment report, compiled-script evaluation), `docs/templates/`, ADR-004. Source: the author's preparation repository.
 - Everything else was built during the hackathon (see the commit history).
 

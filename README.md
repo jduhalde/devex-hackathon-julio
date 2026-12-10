@@ -55,7 +55,7 @@ The full cycle, signed with Lace from the page on 2026-12-10 (times UTC−3):
 
 `tools/deployment_report.py --verify` checked against preprod that the listed transactions exist in a block, that the mint tx has an output at the vesting address, and that the policy has minted assets; the rest of the cycle is evidenced by the transaction links above.
 
-The execution units on preprod match the offline evaluation of the compiled scripts (launch: 293.8K mem / 106.5M steps on-chain vs 293,814 / 106,040,299 offline).
+The execution units on preprod are close to the offline evaluation of the compiled scripts (launch: 293.8K mem / 106.5M steps on-chain vs 293,814 / 106,040,299 offline).
 
 ## Run it
 Requirements: Node ≥ 22, [just](https://just.systems), Aiken v1.1.24, Java 21 + Yaci DevKit 0.12 (devnet tests).
@@ -65,10 +65,10 @@ just test                      # Aiken tests, offline tests, frontend tests, dev
 cp frontend/.env.example frontend/.env.local   # put YOUR preprod Blockfrost project id there
 just frontend                  # http://localhost:5173 — connect a CIP-30 wallet (e.g. Lace) on Preprod
 ```
-Without `frontend/.env.local` the page asks for the key and keeps it only in the browser session.
-`just test` includes the devnet end-to-end test (Yaci DevKit) and takes about 11 minutes: the test waits for the vesting schedule to advance.
+Without `frontend/.env.local` the page asks for the key and keeps it only in the browser session. Blockfrost stopped accepting new accounts on 2026-12-01 and closes preprod on 2026-12-30; the page also accepts the **https URL of a Blockfrost-compatible endpoint** (for example Demeter, which IOG recommends) in the same field. That path is implemented but was not tested against Demeter by us.
+`just test` includes the devnet end-to-end test (Yaci DevKit) and takes about 12 minutes from a clean clone (measured: 12 min 10 s): the test waits for the vesting schedule to advance. If `yaci-devkit` is not installed, the template's devnet step skips the e2e and still prints "All tests passed" — install Yaci DevKit 0.12 to run it.
 
-Try it on preprod (needs test ADA): 1. paste your key and connect Lace; the page loads the **official protocol instance** of this repo by default (constants below); 2. **Launch** a token (name, supply, team amount, duration ≥ 20 min); 3. watch it appear under "Vestings" as **✔ Verified on-chain (official protocol)**, with the team share and schedule; 4. as the team, **claim** what has vested. Creating or importing other constants works too, but those launches are labelled as another instance.
+Try it on preprod (needs test ADA): 1. paste your key and connect Lace; the page loads the **official protocol instance** of this repo by default (constants in the "Deployed on preprod" section); 2. **Launch** a token (name, supply, team amount, duration ≥ 20 min); 3. watch it appear under "Vestings" as **✔ Verified on-chain (official protocol)**, with the team share and schedule; 4. as the team, **claim** what has vested. Creating or importing other constants works too, but those launches are labelled as another instance.
 
 Provider note: Koios currently cannot be used from the browser (its responses lack the CORS `Access-Control-Allow-Origin` header); Blockfrost announced it will stop serving preprod on 2026-12-30.
 
@@ -93,7 +93,7 @@ Specification with invariants: [`spec/launch.md`](spec/launch.md). Every rejecti
 | Invariant | Accepted control | Rejection tests (examples) | Compiled-script check |
 |---|---|---|---|
 | I1 fixed supply | `launch_control` | `launch_without_seed_fails`, `launch_mints_more_fails`, `launch_mints_second_name_fails`, `launch_burn_fails` | — |
-| I2 team lock | `launch_control` | `launch_vesting_short_quantity_fails`, `launch_datum_total_mismatch_fails`, `launch_vesting_extra_token_fails`, `launch_vesting_with_stake_fails` | `ko_launch_vesting_datum_extra_field` |
+| I2 team lock | `launch_control` | `launch_vesting_short_quantity_only_fails`, `launch_datum_total_mismatch_fails`, `launch_vesting_extra_token_fails`, `launch_vesting_with_stake_fails` | `ko_launch_vesting_datum_extra_field` |
 | I3 no early unlock | `claim_control` | `claim_more_than_vested_fails`, `claim_at_start_fails`, `claim_without_team_signature_fails`, `cancel_at_recovery_time_fails` | `ok_claim_control` / `ko_claim_more_than_vested` |
 | I3/I4 schedule | `launch_control`, `launch_min_zero_control` | `launch_start_at_upper_bound_fails`, `launch_unbounded_upper_fails`, `launch_duration_too_short_fails`, `launch_min_zero_empty_schedule_fails` | `ko_launch_start_not_after_upper` |
 | I5 fee | `launch_control` | `launch_fee_short_fails`, `launch_fee_wrong_address_fails`, `launch_fee_wrong_tag_fails`, `launch_fee_with_token_fails` | — |
@@ -105,7 +105,7 @@ Specification with invariants: [`spec/launch.md`](spec/launch.md). Every rejecti
 - **Known limits:** the public allocation is not protected; "verified" certifies the mechanism, not the tokenomics (the page shows the team share); pausing takes two transactions and `Close` of the Settings is irreversible; the team key is whatever key the launcher names. Details in [`spec/launch.md` §7](spec/launch.md).
 
 ## Pre-existing components (declared per the rules)
-Prepared before the hackathon and reused; only work done during the hackathon should be judged:
+Prepared before the hackathon and reused, declared per the rules:
 - `frontend/` base (wallet connection, provider key handling, blueprint table, smoke transaction, error descriptions), `tools/` (deployment report, compiled-script evaluation), `docs/templates/`, ADR-004. Source: the author's preparation kit (second commit).
 - Open-source tools and libraries used as designated: cardano-init 0.6.0 (scaffold, first commit), contracts-library (`vesting/linear`, Settings), Aiken stdlib, MeshJS, Yaci DevKit.
 - `tools/audit/` and `on-chain/lib/audit/`: test suite written by an external auditor (Claude Fable) during the hackathon, added unchanged.

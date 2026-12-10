@@ -30,7 +30,7 @@ Operating costs are low: no custody, no server-side signing; the page runs with 
 ## Extensions (next steps)
 - Optional protection for the public allocation (e.g. a liquidity lock composed in the same launch).
 - Token metadata standards (CIP-25/CIP-68) and a public registry of verified launches.
-- Multisig team credentials (the spec describes the condition to accept them).
+- Multisig team credentials (an auditor suggested the condition: prove at launch that the credential can authorize, by requiring it in the launch tx).
 - Fee tiers or a fee in the launched token, still enforced by the policy.
 
 ## Risks and limits

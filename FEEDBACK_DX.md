@@ -15,11 +15,10 @@ cardano-init 0.6.0 (`--contracts-library --devnet yaci`), contracts-library-aike
 | 09:59 | Second commit: preexisting kit (`2fae906`) | |
 | 10:07 | Kickoff form submitted | |
 | 10:17 | Baseline `just build && just test`: All tests passed (template e2e 374 s) | ~10 min |
+| 10:22 | Spec v1 + PC1 package (GPT and Fable in parallel) | |
 | 10:20 | Product chosen: fair token launch (team allocation vesting + fee + pause) | |
-| | Spec v1 | |
 | 10:31 | Validators + 32 own tests green (Claude's env) | |
 | 11:29 | Full flow on Yaci: `just test` All tests passed (our e2e 618 s, template 374 s) | |
-| | Off-chain on devnet | |
 | 11:39 | Preprod: protocol Settings created from the page with Lace (`672c84db…`) | |
 | 12:20 | Preprod: first launch FAIR (`b2a7ce95…`), verified on-chain by the page; ex-units equal to the offline evaluation | |
 | 12:35 | Preprod: launch rejected while paused (evaluation fails, nothing to sign) | |
@@ -28,9 +27,6 @@ cardano-init 0.6.0 (`--contracts-library --devnet yaci`), contracts-library-aike
 | 13:02 | Preprod: final claim, no continuation (`a78ac0b4…`); `deployment_report --verify` OK at 13:17 | |
 | 13:32 | Preprod: DEMO launch with a 14-day vesting, verified by the page (official instance + schedule provenance) | |
 | 13:35 | Clean clone from GitHub (`0e07d54`): `just build && just test` All tests passed in 12 min 10 s | 12 min |
-| | Deployed to preprod | |
-| | Frontend working against preprod | |
-| | Final commit + submission form | |
 
 ## Friction log
 ### DX-1: Kickoff form link only on Discord at first
@@ -77,6 +73,11 @@ cardano-init 0.6.0 (`--contracts-library --devnet yaci`), contracts-library-aike
 - **Symptom:** the ledger rejects with `BadInputsUTxO` for an input spent by our previous tx (one case: spent ~10 min before). The page showed the ledger reason and the hint (kit `errors.ts`), so no DevTools were needed.
 - **Workaround:** wait until the page's wallet check shows "provider lists N, in common N". **Fix in the page:** before each build, drop the wallet UTxOs the provider no longer lists (`withProviderCheckedUtxos`).
 - **Suggestion:** Mesh could offer this check as an option of the CIP-30 payer; Lace should refresh its UTxO set after a tx is included.
+
+### DX-9: Blockfrost stopped accepting new accounts (2026-12-01) while the rules ask for a Blockfrost or Koios key
+- **When:** 13:47 (raised by the PC3 auditor) · **Impact:** a reviewer without an existing Blockfrost account cannot run the frontend; Koios cannot be used from the browser (CORS, prep. log #69).
+- **Workaround:** the page accepts the https URL of a Blockfrost-compatible endpoint (Demeter), untested by us against Demeter.
+- **Suggestion:** the hackathon rules and cardano-init templates could name Demeter (0.6.1 already moved its fallback there).
 
 ## What worked well
 - `cardano-init@0.6.0 --contracts-library --devnet yaci`: DEPS OK and a green `just build && just test` on the first try.

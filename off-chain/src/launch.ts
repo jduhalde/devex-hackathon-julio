@@ -266,7 +266,11 @@ export class FairLaunch {
     for (const utxo of utxos) {
       if (!utxo.output.plutusData) continue;
       try {
-        out.push({ utxo, datum: parseVestingDatum(utxo.output.plutusData) });
+        const datum = parseVestingDatum(utxo.output.plutusData);
+        // Our launches lock exactly one asset; anything else is someone else's UTxO
+        // (F-PC34-A-04: an empty bundle crashed the page).
+        if (datum.vesting.length !== 1) continue;
+        out.push({ utxo, datum });
       } catch {
         // Someone else's UTxO with another datum: not ours to show (R11).
       }
@@ -281,6 +285,18 @@ export class FairLaunch {
   async claim(vestingUtxo: UTxO, datum: VestingDatum, validFrom?: number): Promise<BuiltTx> {
     const from = validFrom ?? (await chainTime(this.provider));
     const remainder = requiredRemainder(datum, from);
+    // F-PC34-A-01: a UTxO that holds less than what must stay locked would make the
+    // continuation be paid from the CLAIMER's wallet (a deposit, not a claim). Refuse.
+    for (const a of remainder) {
+      const held = BigInt(
+        vestingUtxo.output.amount.find((x) => x.unit === a.policyId + a.assetName)?.quantity ?? "0",
+      );
+      if (held < a.total) {
+        throw new Error(
+          `This vesting UTxO holds ${held} but ${a.total} must stay locked: claiming it would lock tokens from your wallet. Not built.`,
+        );
+      }
+    }
     const value: Record<string, bigint> = { lovelace: VESTING_MIN_LOVELACE };
     for (const a of remainder) value[a.policyId + a.assetName] = a.total;
     return this.builder.build(
