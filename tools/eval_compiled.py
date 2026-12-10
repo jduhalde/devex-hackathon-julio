@@ -127,13 +127,26 @@ def main() -> int:
         data, end = cbor_to_uplc_data(bytes.fromhex(hexs))
         assert end == len(hexs) // 2, f"{label}: CBOR con bytes de sobra"
         r = subprocess.run([aiken, "uplc", "eval", "--cbor", script, f"(con data ({data}))"], capture_output=True, text=True)
+        out = r.stdout + r.stderr
         accepted = r.returncode == 0
-        verdict = "ACEPTA " if accepted else "RECHAZA"
+        # A rejection is only an evaluation failure of the script; anything else
+        # (bad CBOR, wrong arguments, missing binary) is INFRA and never counts as
+        # an expected "ko" (PC2 GPT, 10/12).
+        script_failure = any(m in out for m in ("the validator crashed", "exited prematurely", "failed to deserialise", "evaluation failure"))
+        infra = not accepted and not script_failure
+        verdict = "ACEPTA " if accepted else "INFRA  " if infra else "RECHAZA"
         expected = "ok" if label.startswith("ok_") else "ko" if label.startswith("ko_") else "info"
-        good = expected == "info" or (expected == "ok") == accepted
+        good = not infra and (expected == "info" or (expected == "ok") == accepted)
         failures += 0 if good else 1
         mark = "  " if good else "✗ "
-        detail = "" if accepted else " · " + " ".join((r.stdout + r.stderr).split())[:90]
+        if accepted:
+            try:
+                res = json.loads(r.stdout)
+                detail = f" · cpu {res.get('cpu')} · mem {res.get('mem')}"
+            except ValueError:
+                detail = ""
+        else:
+            detail = " · " + " ".join(out.split())[:90]
         print(f"{mark}{label:40} {verdict} (esperado: {expected}){detail}")
     print(f"\n{len(contexts)} contextos, {failures} no cumplen lo esperado.")
     return 1 if failures else 0

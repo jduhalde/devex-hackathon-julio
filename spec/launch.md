@@ -191,3 +191,28 @@ Rules (all must hold):
    `min_vesting_ms` set accordingly on preprod).
 3. Rejected attempt shown in the page and in tests: claim more than vested, or
    launch while paused.
+
+## 9. Evidence on the compiled scripts (I7, costs)
+
+Generated with `tools/eval_compiled.py` (blueprint from `just build`, no traces).
+
+- `launch.vesting.spend` (`06c43d60…`), contexts in `on-chain/lib/vesting_ctx.ak`: the
+  Claim control is accepted (cpu 81,387,448 · mem 221,361); 6 malformed or invalid
+  variants are rejected (no datum, datum with an extra field, time as bytes, redeemer
+  with a field, over-claim, Cancel before recovery).
+- `launch` with its 10 parameters applied **by the off-chain code**
+  (`off-chain/scripts/apply-launch-example.mjs`, Mesh `applyParamsToScript`), contexts in
+  `on-chain/lib/launch_ctx.ak`: the launch control is accepted (cpu 106,040,299 · mem
+  293,814, about 1 % / 2 % of the per-tx limits of 10,000,000,000 steps / 14,000,000
+  memory); rejected: paused, redeemer with an extra field, redeemer index as bytes,
+  vesting datum with an extra field, start not after the upper bound.
+- The evaluator counts a "ko" only when the script itself fails; any other error is
+  reported as INFRA and fails the run (PC2, GPT).
+
+Reproduce (from the repo root, after `just build`):
+```
+(cd off-chain && node scripts/apply-launch-example.mjs)
+cd on-chain
+aiken check -m "launch_ctx.{..}" > /tmp/l.json && python3 -I ../tools/eval_compiled.py launch_applied.json launch.applied.mint /tmp/l.json
+aiken check -m "vesting_ctx.{..}" > /tmp/v.json && python3 -I ../tools/eval_compiled.py plutus.json launch.vesting.spend /tmp/v.json
+```
