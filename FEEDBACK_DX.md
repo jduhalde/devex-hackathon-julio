@@ -59,5 +59,11 @@ cardano-init 0.6.0 (`--contracts-library --devnet yaci`), contracts-library-aike
 - **Workaround:** the page reads again 20 s and 45 s after a confirmation.
 - **Suggestion:** document that "included" (by tx hash) can precede the address index.
 
+### DX-7 (our bug, from the Settings two-step rule): Apply right after Propose is rejected
+- **When:** 12:27 · **Tool:** @contracts-library/meshjs Settings `applyParts`
+- **Symptom:** `Cannot apply before next_apply (1796916432000, valid from 1796916384000)`.
+- **Cause:** `next_apply` = end of the proposal's validity window + `applyDelay`; the page applied immediately. The template's e2e waits (`waitUntil(applyAfter)`); our page did not.
+- **Fix:** separate "Aplicar cambio pendiente" button, enabled after `next_apply`. The library's own error message was clear.
+
 ## What worked well
 - `cardano-init@0.6.0 --contracts-library --devnet yaci`: DEPS OK and a green `just build && just test` on the first try.

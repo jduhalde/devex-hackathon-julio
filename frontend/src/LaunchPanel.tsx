@@ -77,7 +77,7 @@ export function LaunchPanel(props: {
   const [minutes, setMinutes] = useState("30");
 
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 10_000);
+    const t = setInterval(() => setNow(Date.now()), 5_000);
     return () => clearInterval(t);
   }, []);
 
@@ -141,17 +141,25 @@ export function LaunchPanel(props: {
       },
     );
 
+  // Settings changes take two txs: Propose, then Apply once the proposal's
+  // validity window has closed (next_apply; about 3 min with applyDelay 0).
+  const [pendingAt, setPendingAt] = useState<number | null>(null);
   const setPause = async (value: boolean) => {
     if (!protocol || !provider) return;
+    let applyAfter = 0;
     await run(value ? "Pausar (propuesta)" : "Reanudar (propuesta)", async (api) => {
       const s = new ProtocolSettings({ provider, network, wallet: api, deployment: protocol.deployment });
-      return (await s.proposePaused(value)).built;
+      const r = await s.proposePaused(value);
+      applyAfter = r.applyAfter;
+      return r.built;
     });
-    await run("Aplicar el cambio", async (api) => {
-      const s = new ProtocolSettings({ provider, network, wallet: api, deployment: protocol.deployment });
-      return s.apply();
-    });
+    if (applyAfter > 0) setPendingAt(applyAfter);
   };
+  const applyPending = () =>
+    run("Aplicar el cambio", async (api) => {
+      const s = new ProtocolSettings({ provider: provider!, network, wallet: api, deployment: protocol!.deployment });
+      return s.apply();
+    }, () => setPendingAt(null));
 
   const doLaunch = () =>
     run("Lanzar token", async (api) => {
@@ -180,6 +188,7 @@ export function LaunchPanel(props: {
       const s = new ProtocolSettings({ provider, network, wallet: {} as any, deployment: protocol.deployment });
       const st = await s.read();
       setPaused(st.paused ? "PAUSADO" : "activo");
+      setPendingAt(st.pending ? st.pending.applyAfter : null);
     } catch (e) {
       setPaused(`no se pudo leer (${describeError(e)})`);
     }
@@ -244,8 +253,13 @@ export function LaunchPanel(props: {
           <p>Estado: <b>{paused}</b> · comisión {Number(protocol.feeLovelace) / 1e6} tADA · vesting mínimo {protocol.minVestingMs / 60_000} min</p>
           <p><small>Settings NFT: <span style={mono}>{constants.settings.policyId}</span></small></p>
           <p><small>Constantes (públicas, para importar en otro navegador): <span style={mono}>{JSON.stringify(protocol)}</span></small></p>
-          <button onClick={() => setPause(true)} disabled={!canAct}>Pausar lanzamientos</button>{" "}
-          <button onClick={() => setPause(false)} disabled={!canAct}>Reanudar</button>{" "}
+          <button onClick={() => setPause(true)} disabled={!canAct || pendingAt !== null}>Pausar lanzamientos</button>{" "}
+          <button onClick={() => setPause(false)} disabled={!canAct || pendingAt !== null}>Reanudar</button>{" "}
+          {pendingAt !== null && (
+            <button onClick={applyPending} disabled={!canAct || now < pendingAt + 20_000}>
+              Aplicar cambio pendiente {now < pendingAt + 20_000 ? `(desde las ${new Date(pendingAt + 20_000).toLocaleTimeString()})` : ""}
+            </button>
+          )}{" "}
           <button onClick={refresh} disabled={!provider}>Actualizar</button>
         </div>
       )}
