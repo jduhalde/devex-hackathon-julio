@@ -1,6 +1,6 @@
 # Fair-launch protocol (spec v1, PC1)
 
-> Status: v1.1 after PC1 (GPT: G-PC1-A-01..04) (10/12/2026). If the code and this spec
+> Status: v1.2 after PC1 (GPT G-PC1-A-01..04; Fable F-PC1-A-01..05) (10/12/2026). If the code and this spec
 > disagree, one of them is wrong.
 
 ## 1. Overview
@@ -103,7 +103,7 @@ Rules (all must hold):
 - L5 **Vesting output** (`outputs[vesting_ix]`):
   - address == `Address { payment: Script(vesting_hash), stake: None }`;
   - `InlineDatum` that decodes as `VestingDatum` `d` with:
-    - `d.beneficiary` is a `VerificationKey` credential;
+    - `d.beneficiary` is a `VerificationKey` credential whose hash is 28 bytes;
     - `d.locker == d.beneficiary`;
     - `d.vesting == [VestedAsset { policy: own_policy, name: token_name, total: team_amount }]`;
     - `d.start_time > upper` where `upper` is the **finite upper bound** of the
@@ -117,8 +117,9 @@ Rules (all must hold):
   - holds only ada and that token (clean, like the library's continuations);
   - no reference script.
 - L6 **Fee output** (`outputs[fee_ix]`): address == `fee_address`, lovelace
-  `>= fee_lovelace`, and `InlineDatum(own_policy)` (tag: one fee output cannot
-  pay for two launches in the same tx).
+  `>= fee_lovelace`, **only ada**, no reference script, and
+  `InlineDatum(own_policy)` (tag: one fee output cannot pay for two launches in
+  the same tx). `fee_address` is a key address in the canonical constants.
 - L7 Any other purpose → `fail`. There is no burn.
 
 ## 5. Transactions
@@ -134,8 +135,10 @@ Rules (all must hold):
 
 - I1 Fixed supply: across the token's lifetime, `own_policy` mints exactly
   `total_supply` of `token_name` once, and nothing else, ever.
-- I2 Team lock: at launch, exactly `team_amount` tokens sit at the vesting
-  address with a datum naming this token and `team_amount`.
+- I2 Team lock: the launch tx's output `vesting_ix` (and only it, then its
+  continuations) holds exactly `team_amount` tokens with a datum naming this
+  token and `team_amount`. Other UTxOs at the vesting address prove nothing:
+  anyone can create them with their own datum (F-PC1-A-01).
 - I3 No early unlock: at any time `now` before `end`, at least
   `team_amount - vested_quantity(team_amount, start, end, now)` tokens stay
   locked at the vesting address (library invariant), and `start` is after the
@@ -144,7 +147,11 @@ Rules (all must hold):
 - I4 Minimum duration: `end - start >= min_vesting_ms`.
 - I5 Fee: every launch pays `>= fee_lovelace` to `fee_address` in an output
   tagged with its own policy id.
-- I6 Pause: no launch while `pause_protocol == True`; claims are not affected.
+- I6 Pause: no launch while the Settings **current** value has
+  `pause_protocol == True`; claims are not affected. Pausing takes two txs
+  (Propose, then Apply after the Settings `apply_delay`), so it is not
+  instantaneous; `Close` burns the Settings NFT and stops canonical launches for
+  good (F-PC1-A-04).
 - I7 Explicit decoding: a malformed datum or redeemer makes the **compiled**
   scripts fail (checked with `tools/eval_compiled.py`).
 
@@ -161,6 +168,18 @@ Rules (all must hold):
   with other constants (e.g. no fee); the frontend recomputes the policy id and
   only labels canonical ones as verified.
 - The team key can be any key: the protocol does not know who the team is.
+- What a buyer must look at (the frontend shows it next to "verified"): the
+  team share `team_amount / total_supply` and the schedule, read from the mint
+  tx's vesting output. A launch with a tiny team share is "verified" too: the
+  label certifies the mechanism, not the tokenomics (F-PC1-A-01).
+- `start_time` has no upper cap on-chain; our off-chain sets it one minute after
+  the tx's upper bound. A team that builds its own datum with a far start only
+  delays itself (F-PC1-A-02 c).
+- Handlers take `Data` and decode explicitly (I7), so the blueprint has no
+  datum/redeemer schema for them; the off-chain encodes `VestingDatum` with the
+  contracts-library helpers (F-PC1-A-05).
+- The vesting hash depends on how the blueprint is built: `just build`
+  (no traces) is the canonical build.
 - Pausing stops new launches only. The admin cannot touch vesting UTxOs.
 - No burn, no metadata standard (CIP-25/68) in the MVP.
 

@@ -10,6 +10,7 @@
 use aiken/builtin
 use aiken/collection/dict
 use aiken/collection/list
+use aiken/primitive/bytearray
 use aiken/interval.{Finite}
 use cardano/address.{Address, Script, VerificationKey}
 use cardano/assets.{AssetName, PolicyId}
@@ -100,7 +101,9 @@ validator launch(
     expect vesting_out.reference_script == None
     expect InlineDatum(raw_vd) = vesting_out.datum
     expect vd: VestingDatum = raw_vd
-    expect VerificationKey(_) = vd.beneficiary
+    // A real key hash (28 bytes), otherwise nobody can ever sign (F-PC1-A-02 b).
+    expect VerificationKey(team_pkh) = vd.beneficiary
+    expect bytearray.length(team_pkh) == 28
     expect vd.locker == vd.beneficiary
     expect
       vd.vesting == [
@@ -132,6 +135,9 @@ validator launch(
     expect Some(fee_out) = list.at(outputs, r.fee_ix)
     expect fee_out.address == fee_address
     expect assets.lovelace_of(fee_out.value) >= fee_lovelace
+    // Only ada and no reference script (F-PC1-A-03).
+    expect assets.without_lovelace(fee_out.value) == assets.zero
+    expect fee_out.reference_script == None
     let tag: Data = own_policy
     fee_out.datum == InlineDatum(tag)
   }
@@ -503,6 +509,40 @@ test launch_min_zero_empty_schedule_fails() fail {
       },
     ),
     0,
+  )
+}
+
+test launch_beneficiary_short_hash_fails() fail {
+  run_launch(
+    with_datum(
+      VestingDatum {
+        ..t_datum(),
+        beneficiary: VerificationKey(#""),
+        locker: VerificationKey(#""),
+      },
+    ),
+    t_team,
+  )
+}
+
+test launch_fee_with_token_fails() fail {
+  let f =
+    Output {
+      ..t_fee_out(t_fee, t_policy_tag()),
+      value: assets.from_lovelace(t_fee) |> assets.add(t_other_pkh, "spam", 1),
+    }
+  run_launch(
+    t_launch_tx() |> with_outputs(t_vesting_out(t_datum(), t_team), f),
+    t_team,
+  )
+}
+
+test launch_fee_with_ref_script_fails() fail {
+  let f =
+    Output { ..t_fee_out(t_fee, t_policy_tag()), reference_script: Some(t_other_pkh) }
+  run_launch(
+    t_launch_tx() |> with_outputs(t_vesting_out(t_datum(), t_team), f),
+    t_team,
   )
 }
 
