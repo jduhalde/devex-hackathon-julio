@@ -25,6 +25,9 @@ cardano-init 0.6.0 (`--contracts-library --devnet yaci`), contracts-library-aike
 | 12:35 | Preprod: launch rejected while paused (evaluation fails, nothing to sign) | |
 | 12:38 | Preprod: partial claim while paused (`4d5f97c7…`, 53,444 FAIR) | |
 | 12:51 | Preprod: protocol unpaused (`e4e34fee…`) | |
+| 13:02 | Preprod: final claim, no continuation (`a78ac0b4…`); `deployment_report --verify` OK at 13:17 | |
+| 13:32 | Preprod: DEMO launch with a 14-day vesting, verified by the page (official instance + schedule provenance) | |
+| 13:35 | Clean clone from GitHub (`0e07d54`): `just build && just test` All tests passed in 12 min 10 s | 12 min |
 | | Deployed to preprod | |
 | | Frontend working against preprod | |
 | | Final commit + submission form | |

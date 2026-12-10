@@ -27,6 +27,7 @@ Token launches on Cardano usually rely on a promise ("the team tokens are locked
 |---|---|---|---|---|---|
 | Vesting (team allocation) | `launch.vesting` | script (spend) | [`addr_test1wqrvg0tq0re99rpn95ynfctt8pl964y455kalwe8ecm03fcefxcxt`](https://preprod.cardanoscan.io/address/addr_test1wqrvg0tq0re99rpn95ynfctt8pl964y455kalwe8ecm03fcefxcxt) | none | [b2a7ce956e…](https://preprod.cardanoscan.io/transaction/b2a7ce956e9a9cd89bed5769883d35af42ac4df767fbe420ce584e557064a300) |
 | Launch policy — token FAIR | `launch.launch` | policy (mint) | [`d678064e5a16ea4b595652c167827e543b8537b08f06ea44b75ebc0b`](https://preprod.cardanoscan.io/tokenPolicy/d678064e5a16ea4b595652c167827e543b8537b08f06ea44b75ebc0b) | protocol constants below; seed = the input of the mint tx; token FAIR, supply 1,000,000, team 200,000 | [b2a7ce956e…](https://preprod.cardanoscan.io/transaction/b2a7ce956e9a9cd89bed5769883d35af42ac4df767fbe420ce584e557064a300) |
+| Launch policy — token DEMO (14-day vesting, live for review) | `launch.launch` | policy (mint) | [`8442a8e8d6c540b903add34ea1717b50f1e3dfa4e7ede18f9d6a9213`](https://preprod.cardanoscan.io/tokenPolicy/8442a8e8d6c540b903add34ea1717b50f1e3dfa4e7ede18f9d6a9213) | same protocol constants; seed = the input of the mint tx; token DEMO, supply 1,000,000, team 200,000 | [e9021379d9…](https://preprod.cardanoscan.io/transaction/e9021379d96354a1451e88e4dbd608da5cf41ef0f4fc84da3632892ec67faf42) |
 
 Protocol instance on preprod (the `launch` policy is applied to these constants; anyone can import them in the page):
 
@@ -50,8 +51,9 @@ The full cycle, signed with Lace from the page on 2026-12-10 (times UTC−3):
 | 6 | Unpause (propose, apply) | [`be075004…`](https://preprod.cardanoscan.io/transaction/be0750041a6bdddc27bcf6ddfcce972117dd8b9cba8125a220c5ad1968cb83bb), [`e4e34fee…`](https://preprod.cardanoscan.io/transaction/e4e34feed473072428e035635718212bdae03e4c195c4c824d11c4a179c9e02f) (12:44, 12:51) |
 | 7 | Claim: 120,556 FAIR (= 174,000 vested − 53,444 already claimed) | [`7a0e000e…`](https://preprod.cardanoscan.io/transaction/7a0e000efa3e9b594e5a135b601edffcf1bdef07e332afc63c139c47d1aef10d) (12:56) |
 | 8 | **Final claim** after the end: 26,000 FAIR, no continuation | [`a78ac0b4…`](https://preprod.cardanoscan.io/transaction/a78ac0b40df939cc1709f92fbf89df314c326e08302d6c56fbd544b412db7fe9) (13:02) |
+| 9 | **Launch DEMO** with a 14-day vesting (2026-12-10 13:42 → 12-24 13:42), left running so it can be seen live: the page shows it as "✔ Verified on-chain (official protocol)" | [`e9021379…`](https://preprod.cardanoscan.io/transaction/e9021379d96354a1451e88e4dbd608da5cf41ef0f4fc84da3632892ec67faf42) (13:32) |
 
-`tools/deployment_report.py --verify` checked against preprod (2026-12-10 13:17) that both transactions exist in a block, that the mint tx has an output at the vesting address, and that the policy has minted assets; the rest of the cycle is evidenced by the transaction links above.
+`tools/deployment_report.py --verify` checked against preprod that the listed transactions exist in a block, that the mint tx has an output at the vesting address, and that the policy has minted assets; the rest of the cycle is evidenced by the transaction links above.
 
 The execution units on preprod match the offline evaluation of the compiled scripts (launch: 293.8K mem / 106.5M steps on-chain vs 293,814 / 106,040,299 offline).
 

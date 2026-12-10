@@ -11,13 +11,22 @@
       "tx": "b2a7ce956e9a9cd89bed5769883d35af42ac4df767fbe420ce584e557064a300"
     },
     {
-      "label": "Launch policy — token FAIR",
+      "label": "Launch policy \u2014 token FAIR",
       "validator": "launch.launch",
       "kind": "policy",
       "value": "d678064e5a16ea4b595652c167827e543b8537b08f06ea44b75ebc0b",
       "hash": "d678064e5a16ea4b595652c167827e543b8537b08f06ea44b75ebc0b",
       "parameters": "protocol constants below; seed = the input of the mint tx; token FAIR, supply 1,000,000, team 200,000",
       "tx": "b2a7ce956e9a9cd89bed5769883d35af42ac4df767fbe420ce584e557064a300"
+    },
+    {
+      "label": "Launch policy \u2014 token DEMO (14-day vesting, live for review)",
+      "validator": "launch.launch",
+      "kind": "policy",
+      "value": "8442a8e8d6c540b903add34ea1717b50f1e3dfa4e7ede18f9d6a9213",
+      "hash": "8442a8e8d6c540b903add34ea1717b50f1e3dfa4e7ede18f9d6a9213",
+      "parameters": "same protocol constants; seed = the input of the mint tx; token DEMO, supply 1,000,000, team 200,000",
+      "tx": "e9021379d96354a1451e88e4dbd608da5cf41ef0f4fc84da3632892ec67faf42"
     }
   ]
 }
