@@ -1,0 +1,165 @@
+# Fair-launch protocol (spec v1, PC1)
+
+> Status: draft for checkpoint PC1 (10/12/2026). If the code and this spec
+> disagree, one of them is wrong.
+
+## 1. Overview
+
+A **launcher** creates a new Cardano native token in a single transaction that:
+
+1. mints the **whole supply** under a one-shot policy (no one can ever mint
+   more);
+2. locks the **team allocation** in a linear vesting contract composed from
+   contracts-library `vesting/linear` (it is released linearly to the team over
+   a minimum duration, starting after the launch);
+3. pays a **protocol fee** to the protocol's fee address;
+4. reads the protocol's contracts-library **Settings** instance and is rejected
+   while the protocol is paused.
+
+A **buyer** can verify on-chain, before buying, that the supply is fixed and
+that the team allocation is vesting, without trusting the launcher or our
+frontend: the policy id is the hash of a public script applied to public
+parameters (§4), and the vesting UTxO holds the tokens under a datum anyone can
+read.
+
+**Pitch.** Buyers of new tokens lose money when the team dumps its allocation
+on day one. This dApp launches a token with the on-chain guarantee that the
+supply is fixed and the team allocation unlocks linearly over a minimum period.
+The protocol earns a fee per launch.
+
+## 2. Actors
+
+| Actor | Role |
+|---|---|
+| Launcher | Builds and pays for the launch tx; receives the public allocation. |
+| Team (beneficiary) | A verification-key credential that claims vested tokens. |
+| Buyer | Reads the chain to verify a launch. Never signs our txs. |
+| Protocol admin | Owns the Settings instance (pause) and receives fees. |
+
+## 3. Assets
+
+- **Launched token**: `total_supply` units of `(launch_policy, token_name)`.
+- **Team allocation**: `team_amount` units of the launched token, locked in the
+  vesting contract.
+- **Fee**: at least `fee_lovelace` lovelace to `fee_address`.
+- **Settings NFT**: identifies the protocol's Settings UTxO (read only).
+
+## 4. Validators and parameter order (no cycles)
+
+```
+vesting           (no parameters)                     -> vesting_hash
+Settings          (precompiled, @contracts-library/meshjs; launched first)
+                                                      -> settings_policy, settings_token_name
+launch(protocol constants..., per-launch values...)  -> launch_policy
+```
+
+`vesting` has no parameters, so its hash is fixed and `launch` can take it as
+a parameter. Nothing depends on `launch_policy`, so there is no cycle.
+
+### 4.1 `vesting` (spend) — Compose layer over `contracts_library/vesting/linear`
+
+- Datum: received as `Option<Data>`; `expect Some(raw)` and
+  `expect d: VestingDatum = raw` (explicit decoding, so a malformed datum makes
+  the compiled script fail).
+- Redeemer: received as `Data`; `expect r: VestingRedeemer = raw`.
+- `Claim` → `linear.validate_claim(d, own_input_output, tx)`.
+- `Cancel` → `linear.validate_cancel(d, tx)`.
+- Any other purpose → `fail`.
+
+It adds no rule of its own: all spending rules are the library's (beneficiary
+authorization, linear release floored, remainder kept in clean continuations at
+the same full address and datum, one continuation per shared input).
+
+### 4.2 `launch` (mint) — one-shot policy
+
+Parameters, in this order:
+
+| # | name | type | kind |
+|---|---|---|---|
+| 1 | `vesting_hash` | `ScriptHash` | protocol constant |
+| 2 | `settings_policy` | `PolicyId` | protocol constant |
+| 3 | `settings_token_name` | `AssetName` | protocol constant |
+| 4 | `fee_address` | `Address` | protocol constant |
+| 5 | `fee_lovelace` | `Int` | protocol constant |
+| 6 | `min_vesting_ms` | `Int` | protocol constant |
+| 7 | `seed` | `OutputReference` | per launch |
+| 8 | `token_name` | `AssetName` | per launch |
+| 9 | `total_supply` | `Int` | per launch |
+| 10 | `team_amount` | `Int` | per launch |
+
+Redeemer: `Data`, decoded as `LaunchRedeemer { vesting_ix: Int, fee_ix: Int }`
+(indices of the two outputs; the validator checks them, it does not trust
+them).
+
+Rules (all must hold):
+
+- L1 **Seed**: an input spends `seed`.
+- L2 **Exact mint**: the tokens of `own_policy` minted in the tx are exactly
+  `[Pair(token_name, total_supply)]`.
+- L3 **Amounts**: `0 < team_amount < total_supply`.
+- L4 **Not paused**: a reference input holds the Settings NFT
+  `(settings_policy, settings_token_name)` and its current value has
+  `pause_protocol == False` (read with the template's `protocol_settings.read`).
+- L5 **Vesting output** (`outputs[vesting_ix]`):
+  - address == `Address { payment: Script(vesting_hash), stake: None }`;
+  - `InlineDatum` that decodes as `VestingDatum` `d` with:
+    - `d.beneficiary` is a `VerificationKey` credential;
+    - `d.locker == d.beneficiary`;
+    - `d.vesting == [VestedAsset { policy: own_policy, name: token_name, total: team_amount }]`;
+    - `d.start_time > upper` where `upper` is the **finite upper bound** of the
+      tx validity range (the vesting starts after the launch tx; an infinite
+      upper bound fails);
+    - `d.end_time - d.start_time >= min_vesting_ms`;
+    - `d.recovery_time > d.end_time`;
+  - holds exactly `team_amount` of `(own_policy, token_name)`;
+  - no reference script.
+- L6 **Fee output** (`outputs[fee_ix]`): address == `fee_address`, lovelace
+  `>= fee_lovelace`, and `InlineDatum(own_policy)` (tag: one fee output cannot
+  pay for two launches in the same tx).
+- L7 Any other purpose → `fail`. There is no burn.
+
+## 5. Transactions
+
+| Tx | Inputs | Reference inputs | Mint | Outputs | Signers |
+|---|---|---|---|---|---|
+| Launch | seed + launcher funds | Settings UTxO | `+total_supply` | vesting UTxO, fee output, rest of supply to the launcher | launcher |
+| Claim | vesting UTxO (+ team funds) | — | — | vested tokens to the team; continuation with the remainder (if any) | team key |
+| Cancel | vesting UTxO | — | — | anything | team key (locker == beneficiary), after `recovery_time` |
+| Pause / unpause | Settings (template recipes / library parts) | — | — | — | admin |
+
+## 6. Invariants
+
+- I1 Fixed supply: across the token's lifetime, `own_policy` mints exactly
+  `total_supply` of `token_name` once, and nothing else, ever.
+- I2 Team lock: at launch, exactly `team_amount` tokens sit at the vesting
+  address with a datum naming this token and `team_amount`.
+- I3 No early unlock: the team can hold at most
+  `vested_quantity(team_amount, start, end, now)` of the allocation at any time
+  `now` (library invariant), and `start` is after the launch tx.
+- I4 Minimum duration: `end - start >= min_vesting_ms`.
+- I5 Fee: every launch pays `>= fee_lovelace` to `fee_address` in an output
+  tagged with its own policy id.
+- I6 Pause: no launch while `pause_protocol == True`; claims are not affected.
+- I7 Explicit decoding: a malformed datum or redeemer makes the **compiled**
+  scripts fail (checked with `tools/eval_compiled.py`).
+
+## 7. Trust and limits (stay off-chain or out of scope)
+
+- The public allocation (`total_supply - team_amount`) goes wherever the
+  launcher sends it: the protocol guarantees nothing about it.
+- "Verified launch" means: the policy id equals `launch` applied to the
+  **canonical protocol constants** (§4.2 #1–#6). Anyone can apply the script
+  with other constants (e.g. no fee); the frontend recomputes the policy id and
+  only labels canonical ones as verified.
+- The team key can be any key: the protocol does not know who the team is.
+- Pausing stops new launches only. The admin cannot touch vesting UTxOs.
+- No burn, no metadata standard (CIP-25/68) in the MVP.
+
+## 8. Demo on preprod (acceptance)
+
+1. Launch: mint + vesting + fee (tx hash, policy id, vesting address in the
+   README).
+2. Team claims part of the vested amount (vesting of 20–30 min for the demo,
+   `min_vesting_ms` set accordingly on preprod).
+3. Rejected attempt shown in the page and in tests: claim more than vested, or
+   launch while paused.

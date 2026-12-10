@@ -1,0 +1,48 @@
+# Developer experience log — devex-hackathon-julio
+
+<!-- One entry per milestone and per problem, written WHEN it happens. Times in UTC−3 (ART). -->
+
+Environment: Windows + WSL Ubuntu, Node 22.23.5, just 1.45.0, Aiken v1.1.24+bacbeb3, Java 21,
+cardano-init 0.6.0 (`--contracts-library --devnet yaci`), contracts-library-aiken v0.1.0 /
+@contracts-library/meshjs 0.2.0, @meshsdk/core 2.0.1, Yaci DevKit 0.12.
+
+## Timeline
+| Time | Milestone | Duration |
+|---|---|---|
+| 09:00 | Hackathon opens; brief is open-ended ("Ship a DeFi dApp or protocol that holds up on mainnet") | |
+| 09:56 | Public GitHub repo created (empty) | |
+| 09:57 | `cardano-init` scaffold pushed unchanged as first commit (`8aa6e3f`) | ~1 min |
+| 09:59 | Second commit: preexisting kit (`2fae906`) | |
+| 10:07 | Kickoff form submitted | |
+| 10:17 | Baseline `just build && just test`: All tests passed (template e2e 374 s) | ~10 min |
+| 10:20 | Product chosen: fair token launch (team allocation vesting + fee + pause) | |
+| | Spec v1 | |
+| | Validator + tests green (`just test`) | |
+| | Off-chain on devnet | |
+| | Deployed to preprod | |
+| | Frontend working against preprod | |
+| | Final commit + submission form | |
+
+## Friction log
+### DX-1: Kickoff form link only on Discord at first
+- **When:** 09:00–10:06 · **Where:** alwaystrue.io/hackathon
+- **Symptom:** the page said "link posted here when it opens"; at 10:02 it was still not there. The link (Google Form) had been posted on Discord.
+- **Time lost:** ~10 min · **Suggestion:** publish the form link on the official page at the same time as on Discord.
+
+### DX-2: cardano-init 0.6.1 released the day before the event
+- **When:** 08:55 · **Tool:** cardano-init (npm)
+- **Symptom:** `npx cardano-init@0.6.0` prints "A new version of cardano-init is available! (0.6.0 → 0.6.1)". 0.6.1 was published 2026-12-09.
+- **Decision:** stay on 0.6.0 (the version we tested); 0.6.1's changes (teardown recipe, GHC pin, Demeter fallback) are not needed by this project.
+- **Suggestion:** freeze tool releases a few days before a hackathon, or say which version is expected.
+
+### DX-3: the scaffold does not version `on-chain/aiken.lock` / `off-chain/package-lock.json`
+- **When:** 10:17 · **Symptom:** after `just build`, `git status` shows `?? on-chain/aiken.lock`.
+- **Impact:** dependency versions are not pinned by a lockfile in the generated repo (supply-chain hygiene).
+- **Workaround:** commit the lockfiles ourselves.
+
+### DX-4: the template's devnet e2e takes ~6 minutes
+- **When:** 10:11–10:17 · `contract.integration.test.ts` 373.9 s of a 375.5 s run.
+- **Impact:** a full `just test` costs ~7 min per run; we iterate with on-chain and offline tests and run the full suite at checkpoints.
+
+## What worked well
+- `cardano-init@0.6.0 --contracts-library --devnet yaci`: DEPS OK and a green `just build && just test` on the first try.
