@@ -30,7 +30,7 @@ describe("scriptAddress", () => {
   });
 });
 
-import { compareUtxoSets } from "./chain";
+import { compareUtxoSets, keepProviderKnown } from "./chain";
 
 describe("compareUtxoSets (R-06)", () => {
   const a = { txHash: "aa", outputIndex: 0 };
@@ -52,5 +52,22 @@ describe("compareUtxoSets (R-06)", () => {
   });
   it("empty wallet", () => {
     expect(compareUtxoSets([], []).check).toBe("empty");
+  });
+});
+
+describe("keepProviderKnown (stale wallet UTxOs, 10/12)", () => {
+  const refOf = (c: string) => c; // test stand-in: the "CBOR" is the ref itself
+  const prov = [{ txHash: "a", outputIndex: 0 }, { txHash: "b", outputIndex: 1 }];
+  it("control: all known → all kept", () => {
+    expect(keepProviderKnown(["a#0", "b#1"], refOf, prov)).toEqual(["a#0", "b#1"]);
+  });
+  it("drops a UTxO the provider no longer lists", () => {
+    expect(keepProviderKnown(["a#0", "b#1", "x#9"], refOf, prov)).toEqual(["a#0", "b#1"]);
+  });
+  it("keeps the wallet list if the provider failed", () => {
+    expect(keepProviderKnown(["x#9"], refOf, new Error("403"))).toEqual(["x#9"]);
+  });
+  it("keeps the wallet list if nothing would remain (provider lagging)", () => {
+    expect(keepProviderKnown(["x#9"], refOf, prov)).toEqual(["x#9"]);
   });
 });

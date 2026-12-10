@@ -21,6 +21,10 @@ cardano-init 0.6.0 (`--contracts-library --devnet yaci`), contracts-library-aike
 | 11:29 | Full flow on Yaci: `just test` All tests passed (our e2e 618 s, template 374 s) | |
 | | Off-chain on devnet | |
 | 11:39 | Preprod: protocol Settings created from the page with Lace (`672c84db…`) | |
+| 12:20 | Preprod: first launch FAIR (`b2a7ce95…`), verified on-chain by the page; ex-units equal to the offline evaluation | |
+| 12:35 | Preprod: launch rejected while paused (evaluation fails, nothing to sign) | |
+| 12:38 | Preprod: partial claim while paused (`4d5f97c7…`, 53,444 FAIR) | |
+| 12:51 | Preprod: protocol unpaused (`e4e34fee…`) | |
 | | Deployed to preprod | |
 | | Frontend working against preprod | |
 | | Final commit + submission form | |
@@ -64,6 +68,12 @@ cardano-init 0.6.0 (`--contracts-library --devnet yaci`), contracts-library-aike
 - **Symptom:** `Cannot apply before next_apply (1796916432000, valid from 1796916384000)`.
 - **Cause:** `next_apply` = end of the proposal's validity window + `applyDelay`; the page applied immediately. The template's e2e waits (`waitUntil(applyAfter)`); our page did not.
 - **Fix:** separate "Aplicar cambio pendiente" button, enabled after `next_apply`. The library's own error message was clear.
+
+### DX-8: Lace offers UTxOs that were spent minutes ago
+- **When:** 12:40 and 12:48 · **Tool:** Lace (CIP-30 `getUtxos`), Mesh 2 TxBuilder with the CIP-30 api as payer
+- **Symptom:** the ledger rejects with `BadInputsUTxO` for an input spent by our previous tx (one case: spent ~10 min before). The page showed the ledger reason and the hint (kit `errors.ts`), so no DevTools were needed.
+- **Workaround:** wait until the page's wallet check shows "provider lists N, in common N". **Fix in the page:** before each build, drop the wallet UTxOs the provider no longer lists (`withProviderCheckedUtxos`).
+- **Suggestion:** Mesh could offer this check as an option of the CIP-30 payer; Lace should refresh its UTxO set after a tx is included.
 
 ## What worked well
 - `cardano-init@0.6.0 --contracts-library --devnet yaci`: DEPS OK and a green `just build && just test` on the first try.

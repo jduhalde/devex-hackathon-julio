@@ -12,7 +12,7 @@ import {
 } from "devex-hackathon-julio-off-chain";
 
 import type { ChainProvider } from "./chain";
-import { toBech32 } from "./chain";
+import { toBech32, withProviderCheckedUtxos } from "./chain";
 import { explorerTx, type NetworkName } from "./config";
 import { describeError } from "./errors";
 import { verifyFromChain, type Verification } from "./launchVerify";
@@ -99,7 +99,7 @@ export function LaunchPanel(props: {
     const api = await enableWallet(walletKey);
     const addr = toBech32(await api.getChangeAddress());
     if (addr !== changeAddress) throw new Error("La billetera cambió de cuenta: apretá \"Actualizar\" arriba y revisá.");
-    return api;
+    return provider ? withProviderCheckedUtxos(api, provider, changeAddress) : api;
   };
 
   const run = async (label: string, build: (api: Cip30WalletApi) => Promise<BuiltTx>, after?: (b: BuiltTx) => void) => {

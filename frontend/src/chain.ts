@@ -123,3 +123,43 @@ export async function sendToSelf(
   const inclusion = await built.awaitInclusion({ timeoutMs: 180_000 });
   return { txHash: built.txHash, blockHeight: inclusion.blockHeight, slot: inclusion.slot };
 }
+
+/**
+ * Pure, unit-tested: keep only the wallet UTxOs (CIP-30 CBOR) that the provider
+ * still lists. Lace can list UTxOs that a previous tx already spent for minutes
+ * (10/12: BadInputsUTxO twice). If the provider gives nothing to compare with,
+ * or nothing would remain, keep the wallet's list as it is.
+ */
+export function keepProviderKnown(walletCbor: string[], refOf: (cbor: string) => string, providerRefs: OutRef[] | Error): string[] {
+  if (providerRefs instanceof Error || providerRefs.length === 0) return walletCbor;
+  const known = new Set(providerRefs.map((u) => `${u.txHash}#${u.outputIndex}`));
+  const kept = walletCbor.filter((c) => known.has(refOf(c)));
+  return kept.length > 0 ? kept : walletCbor;
+}
+
+/** A CIP-30 api whose getUtxos only returns UTxOs the provider still lists. */
+export function withProviderCheckedUtxos(api: Cip30WalletApi, provider: ChainProvider, changeAddress: string): Cip30WalletApi {
+  const refOf = (cbor: string) => {
+    const input = deserializeTxUnspentOutput(cbor).input();
+    return `${input.transactionId().toString()}#${Number(input.index())}`;
+  };
+  const getUtxos = async (...args: unknown[]) => {
+    const all = ((await (api.getUtxos as (...a: unknown[]) => Promise<string[] | undefined>)(...args)) ?? []) as string[];
+    let providerRefs: OutRef[] | Error;
+    try {
+      providerRefs = (await provider.fetchAddressUTxOs(changeAddress)).map((u) => u.input);
+    } catch (e) {
+      providerRefs = e instanceof Error ? e : new Error(String(e));
+    }
+    const kept = keepProviderKnown(all, refOf, providerRefs);
+    if (kept.length !== all.length) console.info(`[wallet] ${all.length - kept.length} UTxO(s) listed by the wallet but already spent: not used`);
+    return kept;
+  };
+  return new Proxy(api, {
+    get(target, prop) {
+      if (prop === "getUtxos") return getUtxos;
+      const v = (target as unknown as Record<string | symbol, unknown>)[prop];
+      return typeof v === "function" ? (v as (...a: unknown[]) => unknown).bind(target) : v;
+    },
+  });
+}
