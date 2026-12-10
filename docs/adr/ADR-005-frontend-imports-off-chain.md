@@ -13,4 +13,4 @@
 - **Consequences:** `just build` order matters (on-chain → off-chain → frontend), already the case.
   The verification shown on the page (`launchVerify.ts`) reads only the chain and recomputes the
   policy id with the off-chain code, so it checks the same scripts the e2e runs.
-- **Auditors:** to be reviewed in PC3.
+- **Auditors (PC3, 10/12):** GPT did not consider it an issue as long as it is documented; it reported the verification scope (fixed: official instance and schedule provenance).

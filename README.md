@@ -51,6 +51,8 @@ The full cycle, signed with Lace from the page on 2026-12-10 (times UTC−3):
 | 7 | Claim: 120,556 FAIR (= 174,000 vested − 53,444 already claimed) | [`7a0e000e…`](https://preprod.cardanoscan.io/transaction/7a0e000efa3e9b594e5a135b601edffcf1bdef07e332afc63c139c47d1aef10d) (12:56) |
 | 8 | **Final claim** after the end: 26,000 FAIR, no continuation | [`a78ac0b4…`](https://preprod.cardanoscan.io/transaction/a78ac0b40df939cc1709f92fbf89df314c326e08302d6c56fbd544b412db7fe9) (13:02) |
 
+`tools/deployment_report.py --verify` checked against preprod (2026-12-10 13:17) that both transactions exist in a block, that the mint tx has an output at the vesting address, and that the policy has minted assets; the rest of the cycle is evidenced by the transaction links above.
+
 The execution units on preprod match the offline evaluation of the compiled scripts (launch: 293.8K mem / 106.5M steps on-chain vs 293,814 / 106,040,299 offline).
 
 ## Run it
@@ -64,7 +66,7 @@ just frontend                  # http://localhost:5173 — connect a CIP-30 wall
 Without `frontend/.env.local` the page asks for the key and keeps it only in the browser session.
 `just test` includes the devnet end-to-end test (Yaci DevKit) and takes about 11 minutes: the test waits for the vesting schedule to advance.
 
-Try it on preprod (needs test ADA): 1. paste your key and connect Lace; 2. **import** the protocol constants of the deployment (below) or create your own protocol; 3. **Launch** a token (name, supply, team amount, duration ≥ 20 min); 4. watch it appear under "Vestings" as **✔ Verified**, with the team share and schedule; 5. as the team, **claim** what has vested.
+Try it on preprod (needs test ADA): 1. paste your key and connect Lace; the page loads the **official protocol instance** of this repo by default (constants below); 2. **Launch** a token (name, supply, team amount, duration ≥ 20 min); 3. watch it appear under "Vestings" as **✔ Verified on-chain (official protocol)**, with the team share and schedule; 4. as the team, **claim** what has vested. Creating or importing other constants works too, but those launches are labelled as another instance.
 
 Provider note: Koios currently cannot be used from the browser (its responses lack the CORS `Access-Control-Allow-Origin` header); Blockfrost announced it will stop serving preprod on 2026-12-30.
 

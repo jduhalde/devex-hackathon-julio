@@ -16,6 +16,8 @@ export async function verifyFromChain(
   chain: ChainGet,
   datum: VestingDatum,
   recompute: (seed: { txHash: string; outputIndex: number }, totalSupply: bigint) => string,
+  /** Provenance of the schedule (PC3, G-PC34-A-02): the vesting address and this UTxO's inline datum (CBOR). */
+  lock: { vestingAddress: string; datumCbor: string },
 ): Promise<Verification> {
   if (datum.vesting.length !== 1) return { verified: false, reason: "el datum no tiene un solo activo" };
   const { policyId, assetName, total: teamAmount } = datum.vesting[0];
@@ -34,6 +36,16 @@ export async function verifyFromChain(
   if (BigInt(mints[0].amount) !== totalSupply) return { verified: false, reason: "el suministro no coincide con la acuñación" };
   const mintTx: string = mints[0].tx_hash;
   const utxos = await chain.get(`txs/${mintTx}/utxos`);
+  // The schedule shown must be the one written by the mint tx: its output at the
+  // vesting address holding this token carries exactly this datum (continuations
+  // reproduce it verbatim, enforced by vesting/linear).
+  const lockOut = (utxos.outputs ?? []).find(
+    (o: any) => o.address === lock.vestingAddress && (o.amount ?? []).some((a: any) => a.unit === unit),
+  );
+  if (!lockOut) return { verified: false, reason: "la tx de acuñación no dejó un bloqueo en el contrato de vesting" };
+  if ((lockOut.inline_datum ?? "").toLowerCase() !== lock.datumCbor.toLowerCase()) {
+    return { verified: false, reason: "el calendario de este UTxO no es el que fijó el lanzamiento" };
+  }
   for (const input of utxos.inputs ?? []) {
     if (input.reference || input.collateral) continue;
     const seed = { txHash: input.tx_hash, outputIndex: input.output_index };

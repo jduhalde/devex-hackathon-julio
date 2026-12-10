@@ -8,7 +8,6 @@ import {
   launchSettings,
   ProtocolSettings,
   type ProtocolConstants,
-  type SettingsDeployment,
 } from "devex-hackathon-julio-off-chain";
 
 import type { ChainProvider } from "./chain";
@@ -16,22 +15,15 @@ import { toBech32, withProviderCheckedUtxos } from "./chain";
 import { explorerTx, type NetworkName } from "./config";
 import { describeError } from "./errors";
 import { verifyFromChain, type Verification } from "./launchVerify";
+import { CANONICAL_PREPROD, isCanonical, parseProtocol, type StoredProtocol } from "./canonical";
 import { enableWallet } from "./wallet";
 
 const PROTOCOL_KEY = "fairlaunch-protocol-v1";
 
-/** What identifies the protocol instance: Settings deployment + fee constants. Public data. */
-type StoredProtocol = {
-  deployment: SettingsDeployment;
-  feeAddress: string;
-  feeLovelace: string;
-  minVestingMs: number;
-};
-
 function loadProtocol(): StoredProtocol | null {
   try {
     const raw = localStorage.getItem(PROTOCOL_KEY);
-    return raw ? (JSON.parse(raw) as StoredProtocol) : null;
+    return raw ? parseProtocol(raw) : null;
   } catch {
     return null;
   }
@@ -61,7 +53,11 @@ export function LaunchPanel(props: {
   walletOk: boolean;
 }) {
   const { provider, network, walletKey, changeAddress, walletOk } = props;
-  const [protocol, setProtocol] = useState<StoredProtocol | null>(loadProtocol());
+  // Default: the instance this repo deployed (README), so a fresh browser shows it.
+  const [protocol, setProtocol] = useState<StoredProtocol | null>(
+    loadProtocol() ?? (props.network === "preprod" ? CANONICAL_PREPROD : null),
+  );
+  const official = protocol !== null && props.network === "preprod" && isCanonical(protocol);
   const [importText, setImportText] = useState("");
   const [paused, setPaused] = useState<string>("—");
   const [status, setStatus] = useState("");
@@ -126,20 +122,26 @@ export function LaunchPanel(props: {
     }
   };
 
+  let created: StoredProtocol | null = null;
   const createProtocol = () =>
     run(
       "Crear protocolo (Settings)",
       async (api) => {
         const r = await launchSettings({ provider: provider!, network, wallet: api, applyDelay: 0 });
-        const p: StoredProtocol = {
+        created = {
           deployment: r.deployment,
           feeAddress: changeAddress!,
           feeLovelace: "5000000",
           minVestingMs: 20 * 60_000,
         };
-        saveProtocol(p);
-        setProtocol(p);
         return r.built;
+      },
+      // Only once the ledger accepted it (PC3, G-PC34-A-04).
+      () => {
+        if (created) {
+          saveProtocol(created);
+          setProtocol(created);
+        }
       },
     );
 
@@ -205,8 +207,11 @@ export function LaunchPanel(props: {
       const checked: Row[] = [];
       for (const v of list) {
         const a = v.datum.vesting[0];
-        const check = await verifyFromChain(provider as any, v.datum, (seed, totalSupply) =>
-          fl.getScripts({ seed, tokenNameHex: a.assetName, totalSupply, teamAmount: a.total }).policyId,
+        const check = await verifyFromChain(
+          provider as any,
+          v.datum,
+          (seed, totalSupply) => fl.getScripts({ seed, tokenNameHex: a.assetName, totalSupply, teamAmount: a.total }).policyId,
+          { vestingAddress: fl.vestingAddress, datumCbor: v.utxo.output.plutusData ?? "" },
         ).catch((e) => ({ verified: false as const, reason: describeError(e) }));
         checked.push({ ...v, check });
       }
@@ -244,11 +249,11 @@ export function LaunchPanel(props: {
             <button
               onClick={() => {
                 try {
-                  const p = JSON.parse(importText) as StoredProtocol;
+                  const p = parseProtocol(importText);
                   saveProtocol(p);
                   setProtocol(p);
-                } catch {
-                  setStatus("JSON inválido");
+                } catch (e) {
+                  setStatus(`Constantes inválidas: ${describeError(e)}`);
                 }
               }}
             >Importar</button>
@@ -257,6 +262,16 @@ export function LaunchPanel(props: {
       )}
       {protocol && constants && (
         <div>
+          <p>
+            {official ? (
+              <span style={ok}>Protocolo oficial de este repositorio (preprod).</span>
+            ) : (
+              <span style={warn}>Instancia propia, no es el protocolo oficial: sus lanzamientos no se marcan como oficiales.</span>
+            )}{" "}
+            {!official && props.network === "preprod" && (
+              <button onClick={() => { saveProtocol(null); setProtocol(CANONICAL_PREPROD); }}>Usar el protocolo oficial</button>
+            )}
+          </p>
           <p>Estado: <b>{paused}</b> · comisión {Number(protocol.feeLovelace) / 1e6} tADA · vesting mínimo {protocol.minVestingMs / 60_000} min</p>
           <p><small>Settings NFT: <span style={mono}>{constants.settings.policyId}</span></small></p>
           <p><small>Constantes (públicas, para importar en otro navegador): <span style={mono}>{JSON.stringify(protocol)}</span></small></p>
@@ -300,7 +315,7 @@ export function LaunchPanel(props: {
                   <p style={warn}>✘ Este UTxO no tiene tokens del lanzamiento: no es el bloqueo del equipo (cualquiera puede crear uno con el mismo datum).</p>
                 ) : r.check?.verified ? (
                   <p style={ok}>
-                    ✔ Verificado on-chain: suministro {r.check.totalSupply.toString()} (fijo), equipo {r.check.teamShare}% en vesting.
+                    ✔ Verificado on-chain{official ? " (protocolo oficial)" : " contra una instancia propia, no la oficial"}: suministro {r.check.totalSupply.toString()} (fijo), equipo {r.check.teamShare}% en vesting con este calendario.
                     Acuñado en <a href={explorerTx(network, r.check.mintTx)} target="_blank" rel="noreferrer">{r.check.mintTx.slice(0, 16)}…</a>
                   </p>
                 ) : (
@@ -308,7 +323,8 @@ export function LaunchPanel(props: {
                 )}
                 <p>
                   Token <span style={mono}>{a.policyId.slice(0, 16)}…{Buffer.from(a.assetName, "hex").toString()}</span> · total del equipo{" "}
-                  {a.total.toString()} · bloqueado ahora {locked.toString()} · liberado a esta hora {vested.toString()}
+                  {a.total.toString()} · bloqueado ahora {locked.toString()} · cobrable ahora ≈{(vested - (a.total - locked) > 0n ? vested - (a.total - locked) : 0n).toString()}{" "}
+                  <small>(según el reloj de esta computadora; la tx usa la hora de la cadena)</small>
                 </p>
                 <p>
                   Calendario: {new Date(r.datum.startTime).toLocaleString()} → {new Date(r.datum.endTime).toLocaleString()}

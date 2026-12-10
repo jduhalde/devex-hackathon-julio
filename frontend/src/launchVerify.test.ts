@@ -21,6 +21,7 @@ function chain(over: Record<string, unknown> = {}) {
         { tx_hash: "cc".repeat(32), output_index: 0 },
         { tx_hash: "dd".repeat(32), output_index: 3 },
       ],
+      outputs: [{ address: "addr_test1wvesting", amount: [{ unit: policy + name, quantity: "200000" }], inline_datum: "d8799fabcd" }],
     },
     ...over,
   };
@@ -31,13 +32,23 @@ function chain(over: Record<string, unknown> = {}) {
 const recompute = (seed: { txHash: string; outputIndex: number }, total: bigint) =>
   seed.txHash === "dd".repeat(32) && seed.outputIndex === 3 && total === 1_000_000n ? policy : "00".repeat(28);
 
+const LOCK = { vestingAddress: "addr_test1wvesting", datumCbor: "d8799fabcd" };
+
 describe("verifyFromChain", () => {
+  it("rejects a schedule that is not the one written at launch (G-PC34-A-02)", async () => {
+    const r = await verifyFromChain(chain(), datum as any, recompute, { ...LOCK, datumCbor: "d8799fffff" });
+    expect(r).toMatchObject({ verified: false, reason: "el calendario de este UTxO no es el que fijó el lanzamiento" });
+  });
+  it("rejects when the mint tx left no lock at the vesting address", async () => {
+    const r = await verifyFromChain(chain(), datum as any, recompute, { ...LOCK, vestingAddress: "addr_test1wother" });
+    expect(r.verified).toBe(false);
+  });
   it("control: verifies with the seed found among the mint inputs", async () => {
-    const r = await verifyFromChain(chain(), datum as any, recompute);
+    const r = await verifyFromChain(chain(), datum as any, recompute, LOCK);
     expect(r).toMatchObject({ verified: true, totalSupply: 1_000_000n, teamShare: 20 });
   });
   it("rejects when the policy does not match the canonical constants", async () => {
-    const r = await verifyFromChain(chain(), datum as any, () => "00".repeat(28));
+    const r = await verifyFromChain(chain(), datum as any, () => "00".repeat(28), LOCK);
     expect(r.verified).toBe(false);
   });
   it("rejects a token minted twice", async () => {
@@ -48,11 +59,12 @@ describe("verifyFromChain", () => {
       ] }),
       datum as any,
       recompute,
+      LOCK,
     );
     expect(r).toMatchObject({ verified: false, reason: "el token se acuñó 2 veces" });
   });
   it("rejects when supply differs from the single mint (e.g. burnt later)", async () => {
-    const r = await verifyFromChain(chain({ [`assets/${policy}${name}`]: { quantity: "999999" } }), datum as any, recompute);
+    const r = await verifyFromChain(chain({ [`assets/${policy}${name}`]: { quantity: "999999" } }), datum as any, recompute, LOCK);
     expect(r.verified).toBe(false);
   });
   it("ignores reference and collateral inputs as seed candidates", async () => {
@@ -60,6 +72,7 @@ describe("verifyFromChain", () => {
       chain({ [`txs/${"aa".repeat(32)}/utxos`]: { inputs: [{ tx_hash: "dd".repeat(32), output_index: 3, reference: true }] } }),
       datum as any,
       recompute,
+      LOCK,
     );
     expect(r.verified).toBe(false);
   });

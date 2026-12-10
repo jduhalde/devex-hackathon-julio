@@ -1,6 +1,6 @@
-# Fair-launch protocol (spec v1.3)
+# Fair-launch protocol (spec v1.4)
 
-> Status: v1.3 after PC2 (GPT G-PC2-A-01; Fable F-PC2-A-01..03) (10/12/2026). If the code and this spec
+> Status: v1.4 after PC3 (GPT G-PC34-A-01..06) (10/12/2026). If the code and this spec
 > disagree, one of them is wrong.
 
 ## 1. Overview
@@ -173,6 +173,14 @@ Rules (all must hold):
   with other constants (e.g. no fee); the frontend recomputes the policy id and
   only labels canonical ones as verified.
 - The team key can be any key: the protocol does not know who the team is.
+- The page (PC3): a launch is labelled **official** only when the loaded
+  constants equal the instance this repo deployed (`frontend/src/canonical.ts`);
+  imported or self-created constants are shown as a separate instance. The
+  schedule shown is checked against the mint tx's own vesting output (same
+  inline datum), so a UTxO with real tokens but another datum is not verified.
+  Before each tx the page drops wallet UTxOs the provider no longer lists,
+  unless the provider cannot be read or nothing would remain (availability
+  over strictness; the ledger still rejects a spent input).
 - What a buyer must look at (the frontend shows it next to "verified"): the
   team share `team_amount / total_supply` and the schedule, read from the mint
   tx's vesting output. A launch with a tiny team share is "verified" too: the
