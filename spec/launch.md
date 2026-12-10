@@ -1,6 +1,6 @@
-# Fair-launch protocol (spec v1, PC1)
+# Fair-launch protocol (spec v1.3)
 
-> Status: v1.2 after PC1 (GPT G-PC1-A-01..04; Fable F-PC1-A-01..05) (10/12/2026). If the code and this spec
+> Status: v1.3 after PC2 (GPT G-PC2-A-01; Fable F-PC2-A-01..03) (10/12/2026). If the code and this spec
 > disagree, one of them is wrong.
 
 ## 1. Overview
@@ -100,6 +100,11 @@ Rules (all must hold):
 - L4 **Not paused**: a reference input holds the Settings NFT
   `(settings_policy, settings_token_name)` and its current value has
   `pause_protocol == False` (read with the template's `protocol_settings.read`).
+  The library reader also requires (F-PC2-A-02): the Settings UTxO holds only
+  ada and exactly one NFT, its datum is a `SettingsDatum` whose `current` is
+  exactly `Constr 0 [Bool]`; it does not check the address (the NFT is one-shot
+  and stays at the Settings script). Our off-chain creates and updates it that
+  way (`launchParts`, `protocolSettingsData`); any other shape stops launches.
 - L5 **Vesting output** (`outputs[vesting_ix]`):
   - address == `Address { payment: Script(vesting_hash), stake: None }`;
   - `InlineDatum` that decodes as `VestingDatum` `d` with:
@@ -180,6 +185,18 @@ Rules (all must hold):
   contracts-library helpers (F-PC1-A-05).
 - The vesting hash depends on how the blueprint is built: `just build`
   (no traces) is the canonical build.
+- The policy id depends on the **CBOR encoding** of the parameters, not only on
+  their values (F-PC2-A-03). Canonical encoding: Aiken's `cbor.serialise`
+  (indefinite-length lists), i.e. `aiken blueprint apply`; our off-chain (Mesh
+  `applyParamsToScript`) produces the same bytes (test
+  `same policy id as aiken blueprint apply`). Another encoder may produce another
+  policy id, which the page would not label verified.
+- A UTxO at the vesting address with the team's exact datum can be created by
+  anyone. If it is spent together with the real one, the library requires one
+  full continuation per input, so the Claim fails until `end_time` (F-PC2-A-01,
+  availability only). Our off-chain spends exactly one vesting UTxO per Claim,
+  chosen by its out-ref, and the page only treats as the lock a UTxO that holds
+  tokens of the verified launch.
 - Pausing stops new launches only. The admin cannot touch vesting UTxOs.
 - No burn, no metadata standard (CIP-25/68) in the MVP.
 
@@ -195,6 +212,9 @@ Rules (all must hold):
 ## 9. Evidence on the compiled scripts (I7, costs)
 
 Generated with `tools/eval_compiled.py` (blueprint from `just build`, no traces).
+The external auditor's suite (`tools/audit/`, 152 contexts on the compiled scripts,
+parameters applied with `aiken blueprint apply`) was reproduced by the team: 0
+deviations.
 
 - `launch.vesting.spend` (`06c43d60…`), contexts in `on-chain/lib/vesting_ctx.ak`: the
   Claim control is accepted (cpu 81,387,448 · mem 221,361); 6 malformed or invalid

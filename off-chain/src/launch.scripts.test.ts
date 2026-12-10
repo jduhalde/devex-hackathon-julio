@@ -34,6 +34,29 @@ const params = {
 };
 
 describe("FairLaunch scripts", () => {
+  // F-PC2-A-03: the policy id depends on the CBOR encoding of the parameters.
+  // Our encoder (Mesh applyParamsToScript) must give the same bytes as
+  // `aiken blueprint apply` with cbor.serialise: the auditor's parameters
+  // (tools/audit, fx.ak) applied with Aiken give 4d8c2455…114e.
+  it.runIf(bundled)("same policy id as `aiken blueprint apply` (auditor's parameters)", async () => {
+    const { applyParamsToScript, resolveScriptHash, mConStr0 } = await import("@meshsdk/core");
+    const { findValidator, bundledBlueprint } = await import("./contract.js");
+    const code = findValidator(bundledBlueprint!, "launch.mint");
+    const applied = applyParamsToScript(code, [
+      "06c43d6078f2528c332d0934e16b387e5d5495a52ddfbb27ce36f8a7",
+      "11".repeat(28),
+      "73657474696e6773",
+      mConStr0([mConStr0(["fe".repeat(28)]), { alternative: 1, fields: [] }]),
+      2_000_000,
+      1_200_000,
+      mConStr0(["aa".repeat(32), 0]),
+      "46414952",
+      1_000_000,
+      200_000,
+    ]);
+    expect(resolveScriptHash(applied, "V3")).toBe("4d8c245510a6deaa58d645952a676e0bd950bbab35413f3d9515114e");
+  });
+
   it.runIf(bundled)("control: derives a policy id and the vesting address", () => {
     const s = offline().getScripts(params);
     expect(s.policyId).toMatch(/^[0-9a-f]{56}$/);

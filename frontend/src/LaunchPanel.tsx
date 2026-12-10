@@ -274,7 +274,9 @@ export function LaunchPanel(props: {
             const mine = r.datum.beneficiary.kind === "key" && r.datum.beneficiary.hash === myKey;
             return (
               <div key={r.utxo.input.txHash + r.utxo.input.outputIndex} style={{ borderTop: "1px solid #eee", padding: "8px 0" }}>
-                {r.check?.verified ? (
+                {r.check?.verified && locked === 0n ? (
+                  <p style={warn}>✘ Este UTxO no tiene tokens del lanzamiento: no es el bloqueo del equipo (cualquiera puede crear uno con el mismo datum).</p>
+                ) : r.check?.verified ? (
                   <p style={ok}>
                     ✔ Verificado on-chain: suministro {r.check.totalSupply.toString()} (fijo), equipo {r.check.teamShare}% en vesting.
                     Acuñado en <a href={explorerTx(network, r.check.mintTx)} target="_blank" rel="noreferrer">{r.check.mintTx.slice(0, 16)}…</a>
@@ -289,7 +291,7 @@ export function LaunchPanel(props: {
                 <p>
                   Calendario: {new Date(r.datum.startTime).toLocaleString()} → {new Date(r.datum.endTime).toLocaleString()}
                 </p>
-                <button onClick={() => claim(r)} disabled={!canAct || !mine || now <= r.datum.startTime}>
+                <button onClick={() => claim(r)} disabled={!canAct || !mine || now <= r.datum.startTime || locked === 0n}>
                   Cobrar lo liberado {mine ? "" : "(solo el equipo)"}
                 </button>
               </div>
